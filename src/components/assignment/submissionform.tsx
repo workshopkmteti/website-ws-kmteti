@@ -22,13 +22,10 @@ export default function AssignmentSubmissionForm({ assignmentId, availability, s
 
   return (
     <section className="relative mt-5">
-      <h2 className={`${LMS_BUTTON} cursor-default hover:bg-[#17022c]/75 sm:min-w-[220px]`}>
-        Submit Your Work
-        <Send aria-hidden="true" className="size-4" />
-      </h2>
+      <h2 className="text-xl sm:text-2xl lg:text-[29px]">Submit Your Work</h2>
       {availability === "open" ? (
         <form action={submit} className="mx-auto mt-3 max-w-[840px]">
-          <p className="my-3 text-sm text-[#e6edf4] sm:text-base">
+          <p id="assignment-link-instructions" className="my-3 text-sm text-[#e6edf4] sm:text-base">
             Enter a Google Drive, YouTube, or GitHub link for your completed assignment.
           </p>
           <div className="rounded-2xl bg-linear-to-r from-[#c6c6c6] to-[#5e3786] p-3 sm:p-5">
@@ -38,6 +35,7 @@ export default function AssignmentSubmissionForm({ assignmentId, availability, s
               <input
                 type="url"
                 name="submissionUrl"
+                aria-describedby="assignment-link-instructions"
                 value={url}
                 onChange={(event) => setUrl(event.target.value)}
                 required
@@ -51,6 +49,7 @@ export default function AssignmentSubmissionForm({ assignmentId, availability, s
             className={`${LMS_BUTTON} mt-3 disabled:cursor-not-allowed disabled:opacity-60`}
           >
             {pending ? "Saving…" : "Submit Your Work"}
+            <Send aria-hidden="true" className="size-4" />
           </button>
         </form>
       ) : (

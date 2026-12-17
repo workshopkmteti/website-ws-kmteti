@@ -42,12 +42,12 @@ export default function AssignmentList({ assignments }: { assignments: Assignmen
 
   return (
     <>
-      <header className="relative z-10 mx-auto w-full max-w-6xl font-sans text-white">
+      <header className="relative z-10 mx-auto w-full max-w-6xl font-sans text-white xl:pt-11 xl:pb-8">
         <div className="mx-auto mb-5 flex items-center justify-center gap-2 lg:mb-7 lg:gap-0">
           <Mascot
             pose="happy"
             tilt={19}
-            className="h-14! w-20! shrink-0 overflow-visible lg:absolute lg:-top-24 lg:-left-2 lg:h-[395px]! lg:w-[240px]! xl:-left-12 xl:w-[300px]!"
+            className="h-14! w-20! shrink-0 overflow-visible xl:absolute xl:-top-[90px] xl:-left-12 xl:h-[375px]! xl:w-[290px]!"
           />
           <h1 className="relative text-center text-2xl leading-tight font-bold uppercase sm:text-4xl lg:text-5xl">
             Your Assignments

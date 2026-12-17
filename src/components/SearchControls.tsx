@@ -9,7 +9,7 @@ export type SearchState = {
 };
 
 const CONTROL_CLASS =
-  "flex min-h-11 min-w-0 items-center justify-center gap-2 rounded-[15px] bg-[#d9d9d9] px-3 py-2 text-xs font-semibold text-[#222] focus-within:outline-2 focus-within:outline-offset-3 focus-within:outline-white sm:px-4 sm:text-sm lg:min-h-[60px]";
+  "flex min-h-11 min-w-0 items-center justify-center gap-2 rounded-[15px] bg-[#d9d9d9] px-3 py-2 text-xs font-semibold whitespace-nowrap text-[#222] focus-within:outline-2 focus-within:outline-offset-3 focus-within:outline-white sm:text-sm lg:min-h-[60px]";
 
 function SortIcon() {
   return (
@@ -67,7 +67,7 @@ export default function SearchControls({
   sortOptions: { value: SortKey; label: string }[];
 }) {
   return (
-    <div className="grid w-full max-w-[645px] grid-cols-1 justify-center gap-2.5 min-[400px]:grid-cols-2 sm:grid-cols-[minmax(0,2fr)_minmax(0,2fr)_minmax(0,3fr)] sm:gap-4">
+    <div className="grid w-full max-w-[645px] grid-cols-1 justify-center gap-2.5 min-[400px]:grid-cols-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.25fr)] sm:gap-4">
       <label className={CONTROL_CLASS}>
         Sort By
         <select
