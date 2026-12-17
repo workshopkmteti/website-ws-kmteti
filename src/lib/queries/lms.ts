@@ -128,6 +128,40 @@ export async function getMaterialsData(): Promise<TrainingMaterial[]> {
   }
 }
 
+export type CertificateRegistration = {
+  registrationId: string;
+  programTitle: string;
+  submittedUrl: string | null;
+  absences: number;
+};
+
+type CertificateRegistrationRow = {
+  id: string;
+  program_title: string;
+  final_projects: { project_url: string } | { project_url: string }[] | null;
+  attendance_records: { present: boolean }[] | null;
+};
+
+function toCertificateRegistration(row: CertificateRegistrationRow): CertificateRegistration {
+  return {
+    registrationId: row.id,
+    programTitle: row.program_title,
+    submittedUrl: unwrapRelation(row.final_projects)?.project_url ?? null,
+    absences: countAbsences(row.attendance_records),
+  };
+}
+
+function approvedCertificateRegistrations(
+  supabase: Awaited<ReturnType<typeof createSupabaseServerClient>>,
+  userId: string,
+) {
+  return supabase
+    .from("registrations")
+    .select("id, program_title, final_projects(project_url), attendance_records(present)")
+    .eq("user_id", userId)
+    .eq("payment_status", "approved");
+}
+
 export async function getCertificateDataForUser(): Promise<{
   registrationId: string;
   programTitle: string;
@@ -177,6 +211,33 @@ export async function getCertificateDataForUser(): Promise<{
   } catch {
     return { registrationId: "reg-default", programTitle: "Workshop KMTETI", submittedUrl: null, absences: 0 };
   }
+}
+
+export async function getCertificateDataForRegistration(
+  supabase: Awaited<ReturnType<typeof createSupabaseServerClient>>,
+  userId: string,
+  registrationId: string,
+): Promise<CertificateRegistration | null> {
+  const { data, error } = await approvedCertificateRegistrations(supabase, userId)
+    .eq("id", registrationId)
+    .maybeSingle();
+  if (error) throw new Error("Gagal memuat pendaftaran pelatihan.", { cause: error });
+
+  return data ? toCertificateRegistration(data) : null;
+}
+
+export async function getCertificateParticipantName(
+  supabase: Awaited<ReturnType<typeof createSupabaseServerClient>>,
+  user: { id: string; email?: string },
+): Promise<string> {
+  const { data, error } = await supabase
+    .from("profiles")
+    .select("full_name")
+    .eq("id", user.id)
+    .maybeSingle();
+  if (error) throw new Error("Gagal memuat profil peserta.", { cause: error });
+
+  return data?.full_name?.trim() || user.email || "Peserta Workshop KMTETI";
 }
 
 const PROOF_URL_TTL_SECONDS = 60 * 60;

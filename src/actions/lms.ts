@@ -1,7 +1,8 @@
 "use server";
 
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { countAbsences, isCertificateEligible, isValidFinalProjectUrl } from "@/features/lms/eligibility";
+import { isCertificateEligible, isValidFinalProjectUrl } from "@/features/lms/eligibility";
+import { getCertificateDataForRegistration } from "@/lib/queries/lms";
 import type { ActionResult } from "@/types/backend";
 
 export async function submitFinalProjectAction(
@@ -22,10 +23,10 @@ export async function submitFinalProjectAction(
     return { ok: false, error: "Unauthorized" };
   }
 
-  const { error } = await supabase.from("final_projects").upsert({
-    registration_id: registrationId,
-    project_url: projectUrl.trim(),
-  });
+  const { error } = await supabase.from("final_projects").upsert(
+    { registration_id: registrationId, project_url: projectUrl.trim() },
+    { onConflict: "registration_id" },
+  );
 
   if (error) {
     return { ok: false, error: error.message };
@@ -47,19 +48,13 @@ export async function getCertificateEligibilityAction(
     return { ok: false, error: "Unauthorized" };
   }
 
-  const { data: project } = await supabase
-    .from("final_projects")
-    .select("id")
-    .eq("registration_id", registrationId)
-    .maybeSingle();
+  const registration = await getCertificateDataForRegistration(supabase, user.id, registrationId);
+  if (!registration) {
+    return { ok: false, error: "Pendaftaran tidak ditemukan." };
+  }
 
-  const { data: records } = await supabase
-    .from("attendance_records")
-    .select("present")
-    .eq("registration_id", registrationId);
-
-  const absences = countAbsences(records);
-  const finalProjectSubmitted = Boolean(project);
+  const { absences, submittedUrl } = registration;
+  const finalProjectSubmitted = Boolean(submittedUrl);
 
   return {
     ok: true,
