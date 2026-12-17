@@ -2,6 +2,7 @@ import Image from "next/image";
 
 import StatusBadge from "./StatusBadge";
 import { ProfileUser } from "@/types/profile";
+import { lmsSurface } from "../lmsStyles";
 
 interface ProfileHeaderProps {
     user: ProfileUser;
@@ -11,39 +12,40 @@ export default function ProfileHeader({
     user,
 }: ProfileHeaderProps) {
     return (
-        <header className="flex flex-col items-center gap-6 rounded-3xl border border-white/10 bg-white/5 p-8 backdrop-blur-md md:flex-row">
-            {/* Avatar */}
-            <div className="relative">
-                <div className="flex h-28 w-28 items-center justify-center rounded-full border border-white/10 bg-gradient-to-br from-[#120D1F] via-[#22143D] to-[#341B59] text-6xl font-bold text-white shadow-[0_0_35px_rgba(0,0,0,0.45)]">          {user.initials}
+        <header className="flex min-w-0 flex-col items-center gap-6 pt-2 pb-2 @lg:flex-row @lg:gap-9 @3xl:gap-12 @3xl:px-2">
+            <div className="relative shrink-0">
+                <div className={`${lmsSurface} grid size-28 place-items-center rounded-full text-5xl font-bold text-[#ebe6f0] ring-8 ring-[#78589a]/10 ring-inset @lg:size-43 @lg:text-7xl @3xl:size-52 @3xl:text-8xl`}>
+                    {user.initials}
                 </div>
 
                 <button
                     type="button"
                     aria-label="Ubah foto profil"
-                    className="absolute bottom-1 right-1 flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-[#1E172E] transition hover:scale-105"        >
+                    disabled
+                    className="absolute -right-2 -bottom-1 grid size-12 place-items-center rounded-full border-2 border-[#5e3786] bg-[#1e0339] @lg:size-17 @3xl:size-22"
+                >
                     <Image
                         src="/Type-Photo.svg"
-                        alt="Camera"
-                        width={22}
-                        height={22}
-                        className="brightness-0 invert"
+                        alt=""
+                        width={100}
+                        height={100}
+                        className="size-[54%] object-contain"
                     />
                 </button>
             </div>
 
-            {/* User Info */}
-            <div className="flex flex-1 flex-col gap-3 text-center md:text-left">
+            <div className="flex min-w-0 flex-1 flex-col gap-2 text-center text-[#ebe6f0] @lg:text-left @3xl:gap-3">
                 <div>
-                    <p className="text-sm text-gray-300">
+                    <p className="text-lg leading-tight font-bold @lg:text-2xl @3xl:text-3xl">
                         Welcome,
                     </p>
 
-                    <h1 className="text-3xl font-bold text-white">
+                    <h1 className="wrap-break-word text-3xl leading-tight font-bold uppercase @lg:text-5xl @3xl:text-[3.65rem]">
                         {user.name}
                     </h1>
                 </div>
 
-                <div className="flex flex-wrap justify-center gap-2 md:justify-start">
+                <div className="flex flex-wrap justify-center gap-1.5 @lg:justify-start">
                     {user.badges.map((badge) => (
                         <StatusBadge
                             key={badge.label}
@@ -52,16 +54,12 @@ export default function ProfileHeader({
                     ))}
                 </div>
 
-                <div className="flex items-center justify-center gap-2 text-sm text-gray-300 md:justify-start">
-                    <Image
-                        src="/Type-University.svg"
-                        alt="University"
-                        width={20}
-                        height={20}
-                    />
-
-                    <span>{user.university}</span>
-                </div>
+                {user.university && (
+                    <p className="flex min-w-0 items-center justify-center gap-2 text-sm @lg:justify-start @lg:text-lg">
+                        <Image src="/Type-University.svg" alt="" width={100} height={101} className="size-7 shrink-0 object-contain @lg:size-9" />
+                        <span className="min-w-0 wrap-break-word">{user.university}</span>
+                    </p>
+                )}
             </div>
         </header>
     );

@@ -7,77 +7,18 @@ type AttendanceCardProps = {
 
 export default function AttendanceCard({ summary }: AttendanceCardProps) {
   return (
-    <section
-      className="relative overflow-hidden rounded-[24px] border border-white/10"
-      style={{
-        background:
-          "linear-gradient(90deg,#34105B 0%,#2A0B4A 45%,#23053D 100%)",
-        boxShadow:
-          "0 18px 40px rgba(0,0,0,.28), inset 0 1px rgba(255,255,255,.08)",
-      }}
-    >
-      {/* Glow kanan */}
-      <div
-        className="absolute right-[-140px] top-1/2 h-[420px] w-[420px] -translate-y-1/2 rounded-full"
-        style={{
-          background:
-            "radial-gradient(circle, rgba(168,108,255,.35) 0%, rgba(168,108,255,.08) 45%, transparent 72%)",
-        }}
-      />
-
-      <div className="relative flex items-center justify-between px-8 py-6">
-        {/* Statistik */}
-        <div className="flex flex-1 items-center">
-          <StatItem
-            icon="/Book.svg"
-            title="Pelatihan"
-            value={summary.active}
-            subtitle="Aktif"
-          />
-
-          <Divider />
-
-          <StatItem
-            icon="/Type-Hadir.svg"
-            title="Kehadiran"
-            value={`${summary.attended}/${summary.attendedTotal}`}
-            subtitle={`${summary.attendedPct}%`}
-          />
-
-          <Divider />
-
-          <StatItem
-            icon="/Type-Tidak Hadir.svg"
-            title="Tidak Hadir"
-            value={`${summary.absent}/${summary.absentTotal}`}
-            subtitle={`${summary.absentPct}%`}
-          />
-        </div>
-
-        {/* Bagian kanan */}
-        <div className="ml-6 flex items-end gap-4">
-          <Image
-  src="/Mascot.svg"
-  alt="Mascot"
-  width={120}
-  height={120}
-/>
-
-<Image
-  src="/logo workshop.svg"
-  alt="Workshop"
-  width={140}
-  height={55}
-/>
-        </div>
+    <section aria-label="Ringkasan presensi" className="relative isolate overflow-hidden rounded-2xl border border-[#5e3786] bg-radial-[ellipse_at_8%_0%] from-[#3626a7] via-[#360568] to-[#1e0339] p-3 @xl:px-6 @xl:py-7 @4xl:min-h-38 @4xl:px-8">
+      <div className="pointer-events-none absolute inset-y-0 right-0 -z-10 hidden w-[40%] @4xl:block" aria-hidden="true">
+        <div className="absolute top-[26%] -right-8 size-90 rounded-full bg-[#17022c] shadow-[inset_0_14px_30px_#5e3786,0_0_65px_#78589a]" />
+        <Image src="/Mascot.svg" alt="" width={649} height={579} className="absolute -top-2 left-0 h-full w-auto" />
+        <Image src="/logo_putih.svg" alt="" width={97} height={32} className="absolute right-4 bottom-4 h-auto w-30" />
       </div>
+      <ul className="grid gap-3 @sm:grid-cols-3 @xl:gap-4 @4xl:w-[61%] @4xl:gap-5" role="list">
+        <StatItem icon="/Book.svg" title="Pelatihan" value={summary.active} subtitle="Aktif" />
+        <StatItem icon="/Type-Hadir.svg" title="Kehadiran" value={`${summary.attended}/${summary.attendedTotal}`} subtitle={`${summary.attendedPct}%`} />
+        <StatItem icon="/Type-Tidak Hadir.svg" title="Tidak Hadir" value={`${summary.absent}/${summary.absentTotal}`} subtitle={`${summary.absentPct}%`} />
+      </ul>
     </section>
-  );
-}
-
-function Divider() {
-  return (
-    <div className="mx-8 h-16 w-px bg-white/10" />
   );
 }
 
@@ -88,36 +29,17 @@ type StatItemProps = {
   subtitle: string;
 };
 
-function StatItem({
-  icon,
-  title,
-  value,
-  subtitle,
-}: StatItemProps) {
+function StatItem({ icon, title, value, subtitle }: StatItemProps) {
   return (
-    <div className="flex items-center gap-5">
-      <div className="flex h-[62px] w-[62px] items-center justify-center rounded-xl bg-[#6B3C9D]/60">
-  <Image
-    src={icon}
-    alt={title}
-    width={42}
-    height={42}
-  />
-</div>
-
-      <div>
-        <p className="text-[16px] font-medium text-white/75">
-          {title}
-        </p>
-
-        <p className="mt-1 text-[34px] font-extrabold leading-none text-white">
-          {value}
-        </p>
-
-        <p className="mt-1 text-[15px] text-white/55">
-          {subtitle}
-        </p>
+    <li className="flex min-w-0 items-center gap-2 text-[#c1b2d0] @xl:gap-3 @4xl:first:border-r @4xl:first:border-[#78589a]/25">
+      <div className="grid size-10 shrink-0 place-items-center rounded-[5px] bg-[#5e3786] @xl:size-15 @4xl:size-18">
+        <Image src={icon} alt="" width={56} height={56} className="size-4/5 object-contain" />
       </div>
-    </div>
+      <div className="min-w-0">
+        <p className="text-xs leading-tight font-medium @xl:text-base">{title}</p>
+        <p className="wrap-break-word text-xl leading-tight font-bold tabular-nums @xl:text-3xl @4xl:text-[2rem]">{value}</p>
+        <p className="text-xs leading-tight font-bold text-[#a38cba] @xl:text-sm">{subtitle}</p>
+      </div>
+    </li>
   );
 }

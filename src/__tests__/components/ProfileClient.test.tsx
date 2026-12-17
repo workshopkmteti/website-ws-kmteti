@@ -42,6 +42,17 @@ describe("ProfileClient", () => {
     expect(screen.getByLabelText("Alamat Email")).toHaveAttribute("readonly");
   });
 
+  it("presents the three Figma sections without exposing the current password", () => {
+    render(<ProfileClient initialProfile={profile} />);
+
+    expect(screen.getByRole("heading", { name: "Informasi Pribadi" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Informasi Akademik" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Akun" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Password Baru")).toHaveAttribute("type", "password");
+    fireEvent.click(screen.getByRole("button", { name: "Lihat Password" }));
+    expect(screen.getByLabelText("Konfirmasi Password Baru")).toHaveAttribute("type", "text");
+  });
+
   it("submits edited fields to the save action", async () => {
     render(<ProfileClient initialProfile={profile} />);
 

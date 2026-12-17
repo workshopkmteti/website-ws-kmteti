@@ -20,8 +20,8 @@ export default function InputField({
     const inputId = useId();
 
     return (
-        <div className="space-y-2">
-            <label htmlFor={inputId} className="block text-sm font-medium text-white">
+        <div className="max-w-lg space-y-1.5">
+            <label htmlFor={inputId} className="block text-sm text-[#ebe6f0] @md:text-xl @3xl:text-2xl">
                 {label}
             </label>
 
@@ -35,7 +35,7 @@ export default function InputField({
                     value={value}
                     onChange={onChange}
                     readOnly={readOnly}
-                    className="w-full rounded-lg border border-[#5E3C87] bg-[#4A3566]/70 px-4 py-2 text-sm text-white outline-none transition focus:border-[#A855F7] read-only:cursor-not-allowed read-only:opacity-70"
+                    className="min-w-0 w-full rounded-lg border border-[#5e3786] bg-linear-to-r from-[#5e3786]/50 to-[#333333]/50 px-3 py-2 text-base text-[#ebe6f0] shadow-[0_3px_8px_#5e378666] transition focus-visible:border-[#c1b2d0] focus-visible:outline-[#c1b2d0] read-only:cursor-not-allowed @md:px-5 @md:text-xl @3xl:px-7 @3xl:text-2xl"
                 />
                 {rightSlot && (
                     <div className="flex flex-wrap gap-2">

@@ -69,13 +69,8 @@ export default function ProfileClient({ initialProfile }: ProfileClientProps) {
 
   return (
     <DashboardShell activeHref="/profile" userName={form.fullName} userRole={initialProfile.role}>
-      <div className="relative">
-        <div className="pointer-events-none absolute inset-0">
-          <div className="absolute -left-32 top-10 h-72 w-72 rounded-full bg-purple-600/30 blur-3xl" />
-          <div className="absolute right-0 top-80 h-80 w-80 rounded-full bg-fuchsia-500/20 blur-3xl" />
-        </div>
-
-        <div className="relative mx-auto flex w-full max-w-3xl flex-col gap-5">
+      <div className="@container mx-auto w-full max-w-4xl rounded-[clamp(1.5rem,3vw,2.5rem)] bg-radial-[ellipse_at_10%_0%] from-[#3626a7] via-[#360568] to-[#1e0339]">
+        <div className="flex flex-col gap-5 px-3 py-6 @md:gap-7 @md:px-7 @md:py-10 @3xl:px-14 @3xl:py-14">
           <ProfileHeader
             user={{
               name: form.fullName,
@@ -85,57 +80,51 @@ export default function ProfileClient({ initialProfile }: ProfileClientProps) {
             }}
           />
 
-          <SectionCard title="INFORMASI PERSONAL">
-            <div className="space-y-4">
-              {PERSONAL_FIELDS.map((field) => (
-                <InputField
-                  key={field.key}
-                  label={field.label}
-                  type={field.type}
-                  value={form[field.key]}
-                  onChange={update(field.key)}
-                  readOnly={field.key === "email"}
-                />
-              ))}
-            </div>
+          <SectionCard title="Informasi Pribadi">
+            {PERSONAL_FIELDS.map((field) => (
+              <InputField
+                key={field.key}
+                label={field.label}
+                type={field.type}
+                value={form[field.key]}
+                onChange={update(field.key)}
+                readOnly={field.key === "email"}
+              />
+            ))}
           </SectionCard>
 
-          <SectionCard title="INFORMASI AKADEMIK">
-            <div className="space-y-4">
-              {ACADEMIC_FIELDS.map((field) => (
-                <InputField
-                  key={field.key}
-                  label={field.label}
-                  type={field.type}
-                  value={form[field.key]}
-                  onChange={update(field.key)}
-                />
-              ))}
-            </div>
+          <SectionCard title="Informasi Akademik">
+            {ACADEMIC_FIELDS.map((field) => (
+              <InputField
+                key={field.key}
+                label={field.label}
+                type={field.type}
+                value={form[field.key]}
+                onChange={update(field.key)}
+              />
+            ))}
           </SectionCard>
 
-          <SectionCard title="KEAMANAN">
-            <div className="space-y-4">
-              <InputField
-                label="Password Baru"
-                type={showPassword ? "text" : "password"}
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-              />
-              <InputField
-                label="Konfirmasi Password Baru"
-                type={showPassword ? "text" : "password"}
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-              />
+          <SectionCard title="Akun">
+            <InputField
+              label="Password Baru"
+              type={showPassword ? "text" : "password"}
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+            />
+            <InputField
+              label="Konfirmasi Password Baru"
+              type={showPassword ? "text" : "password"}
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+            />
 
-              <div className="flex flex-wrap gap-3">
-                <PasswordButton onClick={() => setShowPassword((prev) => !prev)}>
-                  {showPassword ? "Sembunyikan" : "Lihat Password"}
-                </PasswordButton>
+            <div className="flex flex-wrap gap-2 @md:justify-end">
+              <PasswordButton onClick={() => setShowPassword((prev) => !prev)}>
+                {showPassword ? "Sembunyikan" : "Lihat Password"}
+              </PasswordButton>
 
-                <PasswordButton onClick={handleChangePassword}>Ubah Password</PasswordButton>
-              </div>
+              <PasswordButton onClick={handleChangePassword}>Ubah Password</PasswordButton>
             </div>
           </SectionCard>
 
@@ -150,7 +139,7 @@ export default function ProfileClient({ initialProfile }: ProfileClientProps) {
             </p>
           )}
 
-          <div className="flex justify-center pt-4">
+          <div className="flex justify-center pt-5 @md:pt-10 @3xl:pt-16">
             <SaveButton onClick={handleSave} />
           </div>
         </div>
