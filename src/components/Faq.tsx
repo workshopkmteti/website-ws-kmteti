@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import JsonLd from "@/components/JsonLd";
 
 const FAQS = [
   {
@@ -21,11 +22,25 @@ const FAQS = [
   },
 ];
 
+const faqPage = {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  mainEntity: FAQS.map((item) => ({
+    "@type": "Question",
+    name: item.q,
+    acceptedAnswer: {
+      "@type": "Answer",
+      text: item.a,
+    },
+  })),
+};
+
 export default function Faq() {
   const [openIndex, setOpenIndex] = useState<number | null>(0);
 
   return (
     <section id="faq" className="flex flex-col items-center gap-8 px-6 py-20 sm:px-16 lg:px-32">
+      <JsonLd data={faqPage} />
       <h2 className="font-sans text-3xl font-semibold text-[#ebe6f0] sm:text-5xl">FAQ</h2>
       <div className="flex w-full max-w-4xl flex-col gap-4 rounded-2xl border border-[#ebe6f0] bg-[#360568]/50 px-6 py-8 sm:px-10">
         {FAQS.map((item, i) => {

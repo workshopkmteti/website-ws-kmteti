@@ -47,11 +47,16 @@ describe("root SEO metadata", () => {
     const page = new DOMParser().parseFromString(html, "text/html");
     const script = page.querySelector('script[type="application/ld+json"]');
 
-    expect(JSON.parse(script?.textContent ?? "null")).toMatchObject({
+    expect(JSON.parse(script?.textContent ?? "null")).toEqual({
       "@context": "https://schema.org",
       "@type": "Organization",
       name: "Workshop KMTETI",
       url: "https://workshop.example/",
+      logo: "https://workshop.example/logowsdankmteti.svg",
+      parentOrganization: {
+        "@type": "Organization",
+        name: "KMTETI - Keluarga Mahasiswa Teknik Elektro dan Teknologi Informasi, Universitas Gadjah Mada",
+      },
     });
   });
 });
