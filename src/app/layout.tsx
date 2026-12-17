@@ -59,6 +59,11 @@ const organization = {
   "@type": "Organization",
   name: siteName,
   url: siteUrl.href,
+  logo: new URL("/logowsdankmteti.svg", siteUrl).href,
+  parentOrganization: {
+    "@type": "Organization",
+    name: "KMTETI - Keluarga Mahasiswa Teknik Elektro dan Teknologi Informasi, Universitas Gadjah Mada",
+  },
 };
 
 export default function RootLayout({
