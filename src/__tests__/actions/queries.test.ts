@@ -7,6 +7,7 @@ import {
 
 const mockGetUser = vi.fn();
 const mockFrom = vi.fn();
+const mockCreateSignedUrls = vi.fn();
 
 vi.mock("@/lib/supabase/server", () => ({
   createSupabaseServerClient: vi.fn(async () => ({
@@ -15,6 +16,7 @@ vi.mock("@/lib/supabase/server", () => ({
   })),
   createSupabaseAdminClient: vi.fn(() => ({
     from: mockFrom,
+    storage: { from: () => ({ createSignedUrls: mockCreateSignedUrls }) },
   })),
 }));
 
@@ -23,6 +25,10 @@ describe("Supabase Server Queries", () => {
     vi.clearAllMocks();
     mockGetUser.mockResolvedValue({
       data: { user: { id: "user-1", email: "alya@ugm.ac.id" } },
+      error: null,
+    });
+    mockCreateSignedUrls.mockResolvedValue({
+      data: [{ path: "user-1/bukti.png", signedUrl: "https://storage.example.com/signed/bukti.png", error: null }],
       error: null,
     });
   });
@@ -118,6 +124,9 @@ describe("Supabase Server Queries", () => {
                 id: "reg-1",
                 program_title: "IMAGE PROCESSING",
                 payment_status: "approved",
+                proof_path: "user-1/bukti.png",
+                rejection_reason: null,
+                refund_notified_at: null,
                 profiles: { full_name: "Alya", email: "alya@ugm.ac.id" },
                 attendance_records: [
                   { session_number: 1, present: true },
@@ -138,6 +147,9 @@ describe("Supabase Server Queries", () => {
       name: "Alya",
       paymentStatus: "Terkonfirmasi",
       finalProjectSubmitted: true,
+      proofUrl: "https://storage.example.com/signed/bukti.png",
+      rejectionReason: null,
+      refundNotified: false,
     });
     expect(rows[0].sessions).toHaveLength(6);
     expect(rows[0].sessions[0]).toBe(true);

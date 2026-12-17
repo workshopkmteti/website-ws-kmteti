@@ -1,6 +1,7 @@
 import { createSupabaseAdminClient, createSupabaseServerClient } from "@/lib/supabase/server";
 import type { TrainingMaterial } from "@/features/lms/MaterialsView";
-import { countAbsences } from "@/features/lms/eligibility";
+import { TOTAL_SESSIONS, countAbsences } from "@/features/lms/eligibility";
+import { unwrapRelation } from "@/utils/relation";
 import { programLabel } from "@/features/programs/label";
 import type { ProfileBadge, UserProfileData } from "@/types/profile";
 import type { ParticipantRow, PaymentStatus } from "@/features/admin/AdminDashboardView";
@@ -178,6 +179,8 @@ export async function getCertificateDataForUser(): Promise<{
   }
 }
 
+const PROOF_URL_TTL_SECONDS = 60 * 60;
+
 export async function getAdminParticipantsData(): Promise<ParticipantRow[]> {
   try {
     const supabase = await createSupabaseServerClient();
@@ -198,17 +201,24 @@ export async function getAdminParticipantsData(): Promise<ParticipantRow[]> {
     const { data } = await admin
       .from("registrations")
       .select(
-        "id, program_title, payment_status, profiles(full_name, email), attendance_records(session_number, present), final_projects(id)",
+        "id, program_title, payment_status, proof_path, rejection_reason, refund_notified_at, profiles(full_name, email), attendance_records(session_number, present), final_projects(id)",
       )
       .order("created_at", { ascending: false });
 
     if (!data?.length) return [];
 
+    const proofPaths = data.map((row) => String(row.proof_path ?? "")).filter(Boolean);
+    const { data: signedUrls } = proofPaths.length
+      ? await admin.storage.from("commitment_proofs").createSignedUrls(proofPaths, PROOF_URL_TTL_SECONDS)
+      : { data: [] };
+    const proofUrlByPath = new Map(
+      (signedUrls ?? []).map((entry) => [String(entry.path), entry.signedUrl ?? null]),
+    );
+
     return data.map((row) => {
-      const profileRaw = Array.isArray(row.profiles) ? row.profiles[0] : row.profiles;
-      const profile = (profileRaw ?? {}) as { full_name?: string; email?: string };
+      const profile = (unwrapRelation(row.profiles) ?? {}) as { full_name?: string; email?: string };
       const records = Array.isArray(row.attendance_records) ? row.attendance_records : [];
-      const sessions = Array.from({ length: 6 }, (_, idx) => {
+      const sessions = Array.from({ length: TOTAL_SESSIONS }, (_, idx) => {
         const match = records.find((r) => Number(r.session_number) === idx + 1);
         return Boolean(match?.present);
       });
@@ -222,8 +232,25 @@ export async function getAdminParticipantsData(): Promise<ParticipantRow[]> {
         paymentStatus: STATUS_MAP[String(row.payment_status)] ?? "Menunggu",
         sessions,
         finalProjectSubmitted: finalProjects.length > 0,
+        proofUrl: proofUrlByPath.get(String(row.proof_path)) ?? null,
+        rejectionReason: row.rejection_reason ? String(row.rejection_reason) : null,
+        refundNotified: Boolean(row.refund_notified_at),
       };
     });
+  } catch {
+    return [];
+  }
+}
+
+export async function getAdminProgramLabels(): Promise<string[]> {
+  try {
+    const supabase = await createSupabaseServerClient();
+    const { data } = await supabase
+      .from("programs")
+      .select("tag, title")
+      .order("created_at", { ascending: true });
+
+    return (data ?? []).map(programLabel);
   } catch {
     return [];
   }
