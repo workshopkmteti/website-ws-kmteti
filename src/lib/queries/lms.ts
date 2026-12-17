@@ -1,6 +1,7 @@
 import { createSupabaseAdminClient, createSupabaseServerClient } from "@/lib/supabase/server";
 import type { TrainingMaterial } from "@/features/lms/MaterialsView";
 import { programLabel } from "@/features/programs/label";
+import type { ProfileBadge, UserProfileData } from "@/types/profile";
 import type { ParticipantRow, PaymentStatus } from "@/features/admin/AdminDashboardView";
 
 const STATUS_MAP: Record<string, PaymentStatus> = {
@@ -35,37 +36,53 @@ export async function getCurrentUserSummary(): Promise<{ name: string; role: str
   }
 }
 
-export async function getUserProfileData(): Promise<{
-  fullName: string;
-  email: string;
-  phone: string;
-  nim: string;
-  role: string;
-}> {
+const EMPTY_PROFILE: UserProfileData = {
+  fullName: "",
+  email: "",
+  phone: "",
+  nim: "",
+  university: "",
+  major: "",
+  batch: "",
+  role: "Peserta",
+  badges: [],
+};
+
+export async function getUserProfileData(): Promise<UserProfileData> {
   try {
     const supabase = await createSupabaseServerClient();
     const {
       data: { user },
     } = await supabase.auth.getUser();
-    if (!user) {
-      return { fullName: "", email: "", phone: "", nim: "", role: "Peserta" };
-    }
+    if (!user) return EMPTY_PROFILE;
 
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("full_name, email, phone, nim, role")
-      .eq("id", user.id)
-      .maybeSingle();
+    const [{ data: profile }, { data: approvedRegistrations }] = await Promise.all([
+      supabase
+        .from("profiles")
+        .select("full_name, email, phone, nim, university, major, batch, role")
+        .eq("id", user.id)
+        .maybeSingle(),
+      supabase.from("registrations").select("id").eq("user_id", user.id).eq("payment_status", "approved"),
+    ]);
+
+    const isAdmin = profile?.role === "admin";
+    const badges: ProfileBadge[] = [];
+    if (isAdmin) badges.push({ label: "Admin", color: "purple" });
+    else if (approvedRegistrations?.length) badges.push({ label: "Active Participant", color: "emerald" });
 
     return {
       fullName: profile?.full_name ?? "",
       email: profile?.email ?? user.email ?? "",
       phone: profile?.phone ?? "",
       nim: profile?.nim ?? "",
-      role: profile?.role === "admin" ? "Admin" : "Peserta",
+      university: profile?.university ?? "",
+      major: profile?.major ?? "",
+      batch: profile?.batch ?? "",
+      role: isAdmin ? "Admin" : "Peserta",
+      badges,
     };
   } catch {
-    return { fullName: "", email: "", phone: "", nim: "", role: "Peserta" };
+    return EMPTY_PROFILE;
   }
 }
 
