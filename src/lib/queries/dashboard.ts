@@ -1,5 +1,5 @@
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { isCertificateEligible, TOTAL_SESSIONS } from "@/features/lms/eligibility";
+import { countAbsences, isCertificateEligible, TOTAL_SESSIONS } from "@/features/lms/eligibility";
 import {
   buildStatCards,
   toAnnouncement,
@@ -48,7 +48,7 @@ function summariseRegistrations(registrations: ApprovedRegistration[]): StatCard
 
   for (const registration of registrations) {
     const records = registration.attendance_records ?? [];
-    const absences = records.filter((record) => !record.present).length;
+    const absences = countAbsences(records);
     const submitted = (registration.final_projects ?? []).length > 0;
 
     sessionsAttended += records.filter((record) => record.present).length;

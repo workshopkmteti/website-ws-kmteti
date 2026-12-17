@@ -28,7 +28,13 @@ describe("dashboard queries", () => {
       {
         id: "r1",
         program_title: "MatLab",
-        attendance_records: [{ present: true }, { present: true }, { present: false }],
+        attendance_records: [
+          { present: true },
+          { present: true },
+          { present: true },
+          { present: true },
+          { present: false },
+        ],
         final_projects: [{ id: "f1" }],
       },
       {
@@ -42,7 +48,7 @@ describe("dashboard queries", () => {
 
     const data = await getDashboardData();
 
-    expect(data.stats.map((card) => card.value)).toEqual(["2", "2 / 12", "1 / 2", "1"]);
+    expect(data.stats.map((card) => card.value)).toEqual(["2", "4 / 12", "1 / 2", "1"]);
     expect(data.openProgramTag).toBe("Pelatihan Genap");
   });
 

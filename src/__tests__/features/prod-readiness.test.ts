@@ -51,7 +51,7 @@ describe("Production Readiness Endpoints & Actions", () => {
     );
     expect(forbiddenRes.status).toBe(403);
 
-    // Eligible: final project submitted & 1 absence
+    // Eligible: final project submitted & 4 of 6 sessions present
     mockFrom
       .mockReturnValueOnce({
         select: () => ({
@@ -71,7 +71,7 @@ describe("Production Readiness Endpoints & Actions", () => {
       })
       .mockReturnValueOnce({
         select: () => ({
-          eq: async () => ({ data: [{ present: true }, { present: false }], error: null }),
+          eq: async () => ({ data: Array.from({ length: 4 }, () => ({ present: true })), error: null }),
         }),
       })
       .mockReturnValueOnce({

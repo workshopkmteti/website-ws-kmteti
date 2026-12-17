@@ -12,6 +12,12 @@ const ALLOWED_PROJECT_HOSTS = new Set([
   "www.github.com",
 ]);
 
+/** Sessions without a present record count as absences, so unmarked attendance never grants eligibility. */
+export function countAbsences(records: ReadonlyArray<{ present: boolean }> | null | undefined): number {
+  const presentCount = (records ?? []).filter((record) => record.present).length;
+  return Math.max(0, TOTAL_SESSIONS - presentCount);
+}
+
 /** Returns true when the participant submitted the final project and missed at most 2 of 6 sessions. */
 export function isCertificateEligible(finalProjectSubmitted: boolean, absences: number): boolean {
   return finalProjectSubmitted && absences >= 0 && absences <= MAX_ABSENCES_ALLOWED;

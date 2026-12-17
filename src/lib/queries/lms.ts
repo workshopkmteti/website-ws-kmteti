@@ -1,5 +1,6 @@
 import { createSupabaseAdminClient, createSupabaseServerClient } from "@/lib/supabase/server";
 import type { TrainingMaterial } from "@/features/lms/MaterialsView";
+import { countAbsences } from "@/features/lms/eligibility";
 import { programLabel } from "@/features/programs/label";
 import type { ProfileBadge, UserProfileData } from "@/types/profile";
 import type { ParticipantRow, PaymentStatus } from "@/features/admin/AdminDashboardView";
@@ -164,9 +165,7 @@ export async function getCertificateDataForUser(): Promise<{
       .select("present")
       .eq("registration_id", reg.id);
 
-    const absences = Array.isArray(attendance)
-      ? attendance.filter((r) => r.present === false).length
-      : 0;
+    const absences = countAbsences(attendance);
 
     return {
       registrationId: String(reg.id),
