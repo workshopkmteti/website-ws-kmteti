@@ -35,6 +35,15 @@ describe("DashboardShell", () => {
     expect(screen.getByRole("searchbox", { name: "Cari konten" })).toBeInTheDocument();
   });
 
+  it("scopes page-specific styling to the panel that contains the header and main content", () => {
+    render(<DashboardShell activeHref="/assignment" className="bg-[#333]">Penugasan</DashboardShell>);
+
+    const panel = screen.getByRole("main").closest(".flex-1");
+    expect(panel).toHaveClass("bg-[#333]");
+    expect(panel).toContainElement(screen.getByRole("banner"));
+    expect(panel).not.toContainElement(screen.getByRole("complementary"));
+  });
+
   it("closes the mobile drawer on Escape and returns focus to its trigger", () => {
     render(<DashboardShell activeHref="/dashboard">Konten</DashboardShell>);
 

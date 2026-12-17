@@ -33,30 +33,13 @@ const controlBackground =
   "[background:linear-gradient(#17022C,#17022C)_padding-box,linear-gradient(110deg,#C6C6C6,#5E3786)_border-box]";
 
 const controlClass =
-  `flex h-[46px] w-full items-center justify-between rounded-2xl border border-transparent px-4 text-left text-sm text-white/90 shadow-[0_4px_10px_rgba(0,0,0,0.25)] backdrop-blur-xl transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-300 ${controlBackground}`;
+  `flex min-h-10 w-full items-center justify-center gap-1 rounded-xl border border-transparent px-2 text-center font-[family-name:var(--font-quicksand)] text-sm font-bold text-[#e6edf4] sm:min-h-[35px] shadow-[0_4px_10px_#0004] transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-300 ${controlBackground}`;
 
 const menuClass =
-  "absolute left-0 top-full z-50 mt-2 w-full min-w-[220px] overflow-hidden rounded-2xl border border-white/20 bg-[#17022C] p-2 shadow-[0_4px_10px_rgba(0,0,0,0.25)]";
+  "absolute top-full z-50 mt-2 w-[min(220px,calc(100vw-30px))] overflow-hidden rounded-2xl border border-white/20 bg-[#17022C] p-2 shadow-[0_4px_10px_rgba(0,0,0,0.25)]";
 
 const optionClass =
   "w-full rounded-lg px-3 py-2.5 text-left text-sm text-white/85 transition hover:bg-white/10 focus-visible:bg-white/10 focus-visible:outline-none";
-
-function Chevron({ open }: { open: boolean }) {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      className={`ml-2 h-4 w-4 shrink-0 transition-transform ${
-        open ? "rotate-180" : ""
-      }`}
-    >
-      <path d="m7 10 5 5 5-5" />
-    </svg>
-  );
-}
 
 function SortIcon() {
   return (
@@ -147,7 +130,7 @@ export default function AssignmentToolbar({
   }
 
   return (
-    <div className="relative z-20 mx-auto mb-8 grid w-full max-w-5xl grid-cols-1 items-center gap-3 sm:grid-cols-[280px_220px_minmax(0,1fr)] sm:gap-4">
+    <div className="relative mx-auto grid w-full max-w-[610px] grid-cols-2 items-center gap-2.5 sm:grid-cols-[122px_104px_minmax(0,1fr)] sm:gap-5 lg:gap-[36px]">
       {/* Sort */}
       <div className="relative min-w-0">
         <button
@@ -170,7 +153,6 @@ export default function AssignmentToolbar({
               <span className="truncate">{selectedSort}</span>
             )}
           </span>
-          <Chevron open={sortOpen} />
         </button>
 
         {sortOpen && (
@@ -224,14 +206,13 @@ export default function AssignmentToolbar({
               </>
             )}
           </span>
-          <Chevron open={filterOpen} />
         </button>
 
         {filterOpen && (
           <div
             role="menu"
             aria-label="Assignment filters"
-            className={menuClass}
+            className={`${menuClass} right-0 sm:right-auto sm:left-0`}
           >
             {filterLevel === "root" && (
               <>
@@ -330,24 +311,17 @@ export default function AssignmentToolbar({
       </div>
 
       {/* Search */}
-      <label className="relative block min-w-0">
+      <label className={`${controlClass} col-span-2 gap-1.5 px-3 focus-within:ring-2 focus-within:ring-purple-300 sm:col-span-1`}>
         <span className="sr-only">Search assignments</span>
-
-        {!searchQuery && (
-          <span className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-white/60">
-            <SearchIcon />
-          </span>
-        )}
 
         <input
           type="search"
-          placeholder="Search Assignments"
+          placeholder="Search"
           value={searchQuery}
           onChange={(event) => onSearchChange(event.target.value)}
-          className={`h-[46px] w-full rounded-2xl border border-transparent pr-4 text-sm text-white/90 shadow-[0_4px_10px_rgba(0,0,0,0.25)] backdrop-blur-xl outline-none transition placeholder:text-white/55 focus-visible:ring-2 focus-visible:ring-purple-300 ${controlBackground} ${
-            searchQuery ? "pl-4" : "pl-11"
-          }`}
+          className="min-w-0 flex-1 bg-transparent text-center text-[#e6edf4] outline-none placeholder:text-[#e6edf4]"
         />
+        <SearchIcon />
       </label>
     </div>
   );

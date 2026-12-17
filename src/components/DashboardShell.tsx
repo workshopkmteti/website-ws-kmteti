@@ -11,6 +11,7 @@ type DashboardShellProps = {
   userRole?: string;
   notificationCount?: number;
   heading?: ReactNode;
+  className?: string;
   children: ReactNode;
 };
 
@@ -20,6 +21,7 @@ export default function DashboardShell({
   userRole = "Peserta",
   notificationCount = 0,
   heading,
+  className,
   children,
 }: DashboardShellProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -29,6 +31,7 @@ export default function DashboardShell({
   const backdrop = heading
     ? "bg-radial-[ellipse_92%_83%_at_91%_4%]"
     : "bg-radial-[ellipse_100%_95%_at_14%_8%]";
+  const panelClassName = className ?? `${backdrop} bg-[#1e0339] from-[#3626a7] via-[#360568] to-[#1e0339] to-90% [background-size:100%_min(100%,72rem)] bg-no-repeat`;
 
   return (
     <div className="flex min-h-dvh font-sans">
@@ -43,7 +46,7 @@ export default function DashboardShell({
           menuButton.current?.focus();
         }}
       />
-      <div className={`${backdrop} min-w-0 flex-1 bg-[#1e0339] from-[#3626a7] via-[#360568] to-[#1e0339] to-90% [background-size:100%_min(100%,72rem)] bg-no-repeat`}>
+      <div className={`min-w-0 flex-1 ${panelClassName}`}>
         <div className="mx-auto max-w-400 px-3 pt-3 pb-10 sm:px-6 lg:px-8 lg:pt-5 xl:px-10">
           <Topbar
             notificationCount={notificationCount}

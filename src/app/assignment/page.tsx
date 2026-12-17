@@ -1,4 +1,5 @@
 import AssignmentList from "@/components/assignment/assignmentlist";
+import { ASSIGNMENT_SHELL } from "@/components/assignment/styles";
 import DashboardShell from "@/components/DashboardShell";
 import { assignmentAvailability } from "@/features/assignments/availability";
 import { listParticipantAssignments } from "@/lib/queries/assignments";
@@ -15,7 +16,7 @@ export default async function AssignmentPage() {
   ]);
 
   return (
-    <DashboardShell activeHref="/assignment" userName={user.name} userRole={user.role}>
+    <DashboardShell activeHref="/assignment" userName={user.name} userRole={user.role} className={ASSIGNMENT_SHELL}>
       <AssignmentList assignments={assignments.map((assignment) => ({
         id: assignment.id,
         title: assignment.title,

@@ -42,21 +42,18 @@ export default function AssignmentList({ assignments }: { assignments: Assignmen
 
   return (
     <>
-      <div className="relative z-30 mx-auto w-full max-w-6xl">
-        <section className="mb-8 flex items-center justify-center gap-5">
-          <div className="h-24 w-24 shrink-0 sm:h-28 sm:w-28">
-            <Mascot
-              pose="happy"
-              className="!h-full !w-full"
-            />
-          </div>
-
-          <h1 className="text-center text-2xl font-bold tracking-wide sm:text-3xl md:text-4xl">
-            YOUR ASSIGNMENTS
+      <header className="relative z-10 mx-auto w-full max-w-6xl font-sans text-white">
+        <div className="mx-auto mb-5 flex items-center justify-center gap-2 lg:mb-7 lg:gap-0">
+          <Mascot
+            pose="happy"
+            tilt={19}
+            className="h-14! w-20! shrink-0 overflow-visible lg:absolute lg:-top-24 lg:-left-2 lg:h-[395px]! lg:w-[240px]! xl:-left-12 xl:w-[300px]!"
+          />
+          <h1 className="relative text-center text-2xl leading-tight font-bold uppercase sm:text-4xl lg:text-5xl">
+            Your Assignments
           </h1>
-        </section>
-
-        <div className="relative z-30">
+        </div>
+        <div className="relative">
           <AssignmentToolbar
             courses={courses}
             sortBy={sortBy}
@@ -67,9 +64,9 @@ export default function AssignmentList({ assignments }: { assignments: Assignmen
             onSearchChange={setSearchQuery}
           />
         </div>
-      </div>
+      </header>
 
-      <section className="relative z-0 mx-auto flex w-full max-w-5xl flex-col gap-4 px-6 pb-10">
+      <section aria-label="Assignments" className="relative mx-auto flex w-full max-w-[1148px] flex-col gap-4 pb-10 font-sans lg:gap-[42px]">
         {sortedAssignments.length > 0 ? (
           sortedAssignments.map((assignment) => (
             <AssignmentCard
