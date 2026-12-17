@@ -10,13 +10,14 @@ type ScheduleListProps = {
   entries: ScheduleEntry[];
   showAllHref: string;
   title: string;
+  emptyMessage?: string;
 };
 
 function ScheduleItem({ entry }: { entry: ScheduleEntry }) {
   const modeSrc = entry.mode === "Online" ? imgIconOnline : imgIconOffline;
 
   return (
-    <li className="schedule-item">
+    <li id={entry.id} className="schedule-item">
       {/* Kolom Kiri: Tanggal & Dot */}
       <div className="schedule-date-wrapper">
         <div className="schedule-date" aria-label={`${entry.date} ${entry.month} ${entry.dayName}`}>
@@ -49,7 +50,7 @@ function ScheduleItem({ entry }: { entry: ScheduleEntry }) {
         </div>
 
         <Link
-          href={`/jadwal/${entry.id}`}
+          href={`/jadwal#${entry.id}`}
           className="schedule-arrow-btn"
           aria-label={`Detail ${entry.title}`}
         >
@@ -60,7 +61,12 @@ function ScheduleItem({ entry }: { entry: ScheduleEntry }) {
   );
 }
 
-export default function ScheduleList({ entries, showAllHref, title }: ScheduleListProps) {
+export default function ScheduleList({
+  entries,
+  showAllHref,
+  title,
+  emptyMessage = "Belum ada jadwal mendatang.",
+}: ScheduleListProps) {
   return (
     <section className="panel-card" aria-labelledby="schedule-heading">
       <div className="panel-header">
@@ -68,6 +74,7 @@ export default function ScheduleList({ entries, showAllHref, title }: ScheduleLi
         <Link href={showAllHref} className="panel-show-all-btn">Tampilkan Semua</Link>
       </div>
       <ul className="schedule-list" role="list">
+        {entries.length === 0 && <li className="announcement-text">{emptyMessage}</li>}
         {entries.map((entry) => (
           <ScheduleItem key={entry.id} entry={entry} />
         ))}
