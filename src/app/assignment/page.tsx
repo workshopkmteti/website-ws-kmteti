@@ -5,6 +5,8 @@ import { listParticipantAssignments } from "@/lib/queries/assignments";
 import { getCurrentUserSummary } from "@/lib/queries/lms";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
+export const dynamic = "force-dynamic";
+
 export default async function AssignmentPage() {
   const supabase = await createSupabaseServerClient();
   const [user, assignments] = await Promise.all([
