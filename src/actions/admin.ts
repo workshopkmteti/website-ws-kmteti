@@ -21,6 +21,7 @@ import {
   isValidMeetUrl,
 } from "@/features/lms/eligibility";
 import { programLabel } from "@/features/programs/label";
+import { hasMatchingImageSignature } from "@/utils/imageSignature";
 import { unwrapRelation } from "@/utils/relation";
 import {
   downloadBackupProof,
@@ -227,6 +228,14 @@ export async function sendRefundAndCertificateAction(formData: FormData): Promis
     return { ok: false, error: "Bukti pengembalian harus berupa gambar JPG, PNG, atau WebP." };
   }
 
+  const rawProofBytes = new Uint8Array(await proof.arrayBuffer());
+  if (!hasMatchingImageSignature(rawProofBytes, proof.type)) {
+    return {
+      ok: false,
+      error: "Isi bukti pengembalian tidak sesuai dengan format gambar JPG, PNG, atau WebP.",
+    };
+  }
+
   const admin = createSupabaseAdminClient();
   const { data: registration } = await admin
     .from("registrations")
@@ -254,7 +263,7 @@ export async function sendRefundAndCertificateAction(formData: FormData): Promis
 
   const safeName = proof.name.replace(/[^a-zA-Z0-9._-]/g, "_");
   const storagePath = `${registrationId}/${Date.now()}-${safeName}`;
-  const proofBytes = Buffer.from(await proof.arrayBuffer());
+  const proofBytes = Buffer.from(rawProofBytes);
   const { error: uploadError } = await admin.storage
     .from("refund_proofs")
     .upload(storagePath, proofBytes, { contentType: proof.type, upsert: false });

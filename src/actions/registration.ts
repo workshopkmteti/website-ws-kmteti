@@ -2,6 +2,7 @@
 
 import { createSupabaseAdminClient, createSupabaseServerClient } from "@/lib/supabase/server";
 import { programLabel } from "@/features/programs/label";
+import { hasMatchingImageSignature } from "@/utils/imageSignature";
 import type { ActionResult } from "@/types/backend";
 
 const MAX_PROOF_SIZE_BYTES = 1024 * 1024;
@@ -63,6 +64,14 @@ export async function submitRegistrationAction(
 
   if (!ALLOWED_PROOF_TYPES.has(proof.type)) {
     return { ok: false, error: "Bukti pembayaran harus berupa gambar JPG, PNG, atau WebP." };
+  }
+
+  const proofBytes = new Uint8Array(await proof.arrayBuffer());
+  if (!hasMatchingImageSignature(proofBytes, proof.type)) {
+    return {
+      ok: false,
+      error: "Isi file tidak sesuai dengan format gambar JPG, PNG, atau WebP.",
+    };
   }
 
   const supabase = await createSupabaseServerClient();

@@ -167,4 +167,19 @@ describe("submitRegistrationAction validation & rollback", () => {
     const uploadedPath = mockUpload.mock.calls[0][0] as string;
     expect(mockRemove).toHaveBeenCalledWith([uploadedPath]);
   });
+
+  it("rejects files whose magic bytes do not match declared MIME type", async () => {
+    const spoofedPng = new File(["<html>not a png</html>"], "fake.png", { type: "image/png" });
+    const res1 = await submitRegistrationAction(makeForm("Pelatihan Genap - STM32", spoofedPng));
+    expect(res1.ok).toBe(false);
+    expect(mockUpload).not.toHaveBeenCalled();
+
+    const jpegBytes = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10]);
+    const mismatchedMime = new File([jpegBytes], "actually-jpeg.png", { type: "image/png" });
+    const res2 = await submitRegistrationAction(
+      makeForm("Pelatihan Genap - STM32", mismatchedMime),
+    );
+    expect(res2.ok).toBe(false);
+    expect(mockUpload).not.toHaveBeenCalled();
+  });
 });
