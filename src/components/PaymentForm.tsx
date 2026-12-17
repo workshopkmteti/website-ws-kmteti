@@ -2,9 +2,10 @@
 
 import { useRef, useState } from "react";
 import Image from "next/image";
+import { Plus } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { submitRegistrationAction } from "@/actions/registration";
-import Mascot from "./Mascot";
+import CoursePanel, { courseButtonSurface, courseSubmitClassName } from "./CoursePanel";
 
 export default function PaymentForm() {
   const router = useRouter();
@@ -69,42 +70,37 @@ export default function PaymentForm() {
   };
 
   return (
-    <section className="relative mx-auto flex w-full max-w-[680px] flex-col items-center rounded-[32px] border-[2.5px] border-[#c6c6c6] bg-[linear-gradient(142deg,rgba(198,198,198,0.6)_3.6%,rgba(94,55,134,0.6)_90.5%)] px-4 py-8 shadow-[0_20px_60px_rgba(12,4,28,0.55)] backdrop-blur-md sm:rounded-[40px] sm:px-10 sm:py-10">
-      <div className="pointer-events-none absolute -top-6 -left-14 z-30 hidden sm:block md:-top-8 md:-left-20">
-        <Mascot pose="happy" tilt={-15} className="h-32 w-40 md:h-36 md:w-44" />
-      </div>
-
-      <h1 className="relative z-10 mb-5 text-center font-[family-name:var(--font-montserrat)] text-2xl font-semibold tracking-wider text-[#e6edf4] sm:text-[36px]">
+    <CoursePanel>
+      <h1 className="relative mb-4 text-center font-sans text-2xl leading-tight font-semibold sm:text-3xl lg:text-[clamp(2rem,3.4vw,3.125rem)]">
         PAYMENT
       </h1>
 
       {selectedCourses.length > 0 ? (
-        <ul className="relative z-10 mb-5 flex w-full max-w-[380px] flex-col gap-1 rounded-[14px] border border-[#c6c6c6]/40 bg-[#12062b]/45 px-4 py-2.5 text-xs text-[#e6edf4]">
+        <ul className="relative mb-4 flex w-full max-w-[42rem] flex-col gap-1 rounded-xl border border-[#c6c6c6]/45 bg-[#241330]/60 px-3 py-2 text-center font-[family-name:var(--font-quicksand)] text-sm font-bold wrap-anywhere">
           {selectedCourses.map((course) => (
-            <li key={course} className="truncate font-mono">
-              {course}
-            </li>
+            <li key={course}>{course}</li>
           ))}
         </ul>
       ) : (
-        <p className="relative z-10 mb-5 w-full max-w-[380px] rounded-[14px] border border-[#c6c6c6]/40 bg-[#12062b]/45 px-4 py-2.5 text-center font-mono text-xs text-[#e6edf4]/80">
+        <p role="status" className="relative mb-4 w-full max-w-[42rem] rounded-xl border border-[#c6c6c6]/45 bg-[#241330]/60 px-3 py-2 text-center font-[family-name:var(--font-quicksand)] text-sm font-bold">
           Belum ada program yang dipilih. Silakan kembali untuk memilih program.
         </p>
       )}
 
-      <div className="relative z-10 mb-6 flex aspect-square w-full max-w-[380px] items-center justify-center overflow-hidden rounded-[16px] bg-[#d9d9d9] p-3 shadow-md">
+      <div className="relative mb-5 aspect-square w-full max-w-[42rem] overflow-hidden rounded-xl bg-[#d9d9d9] sm:mb-8">
         <Image
           src="/QRIS.jpeg"
           alt="QRIS Barcode"
           fill
-          className="rounded-[12px] object-contain p-2"
+          sizes="(min-width: 1024px) 42rem, (min-width: 640px) calc(100vw - 6rem), calc(100vw - 3rem)"
+          className="object-contain p-2 sm:p-3"
         />
       </div>
 
-      <div className="relative z-10 mb-6 flex w-full max-w-[380px] flex-col items-center overflow-hidden rounded-[16px] bg-[#d9d9d9] pb-3 shadow-md">
-        <div className="z-10 w-full rounded-[16px] border-[2.5px] border-[#c6c6c6] bg-gradient-to-b from-[#2a4580] via-[#172b59] to-[#0c1836] px-4 py-2.5 text-center font-[family-name:var(--font-montserrat)] text-xs font-semibold tracking-wide text-[#e6edf4] shadow-[0_0_16px_4px_rgba(1,29,62,0.36),inset_2px_4px_4px_rgba(0,0,0,0.25)] sm:text-sm">
+      <section className="relative mb-5 flex w-full max-w-[42rem] flex-col gap-2.5 rounded-xl bg-[#d9d9d9] pb-2.5 sm:mb-8 sm:gap-3.5 sm:pb-4">
+        <h2 className={`${courseButtonSurface} relative w-full px-2 py-1.5 text-center text-xs leading-tight sm:text-base lg:text-2xl`}>
           UPLOAD THE PROOFING PAYMENT
-        </div>
+        </h2>
 
         <input
           type="file"
@@ -118,16 +114,9 @@ export default function PaymentForm() {
           }}
         />
 
-        <div
-          role="button"
-          tabIndex={0}
+        <button
+          type="button"
           onClick={() => fileInputRef.current?.click()}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" || e.key === " ") {
-              e.preventDefault();
-              fileInputRef.current?.click();
-            }
-          }}
           onDragOver={(e) => {
             e.preventDefault();
             setIsDragging(true);
@@ -139,10 +128,10 @@ export default function PaymentForm() {
             const file = e.dataTransfer.files?.[0];
             if (file) handleFile(file);
           }}
-          className={`relative mx-3 mt-2.5 flex h-28 w-[calc(100%-24px)] cursor-pointer flex-col items-center justify-center overflow-hidden rounded-[14px] border transition-all ${
+          className={`relative mx-2.5 flex min-h-28 min-w-0 cursor-pointer flex-col items-center justify-center gap-2 overflow-hidden rounded-xl border px-3 font-sans text-xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#243762] sm:mx-4 sm:min-h-36 sm:text-sm ${
             isDragging
-              ? "scale-[1.01] border-[#2a4580] bg-[#c8d4eb] text-[#011d3e]"
-              : "border-[#c3c3c3] bg-[#d9d9d9] text-[#011d3e]/40 hover:bg-[#cfcfcf]"
+              ? "border-[#2a4580] bg-[#c8d4eb] text-[#011d3e]"
+              : "border-[#bcbcbc] bg-[#d9d9d9] text-[#475569] hover:bg-[#cfcfcf]"
           }`}
         >
           {preview ? (
@@ -151,25 +140,26 @@ export default function PaymentForm() {
                 src={preview}
                 alt="Proof preview"
                 fill
-                className="object-cover"
+                unoptimized
+                className="object-contain"
               />
-              <span className="absolute right-2 bottom-2 rounded-full bg-[#0c1836]/85 px-3 py-1 font-mono text-[10px] font-semibold text-[#e6edf4] shadow">
+              <span className="absolute right-2 bottom-2 left-2 w-fit max-w-[calc(100%-1rem)] truncate rounded-full bg-[#0c1836]/90 px-3 py-1 font-sans text-xs font-semibold text-[#e6edf4] shadow">
                 {selectedFile?.name ?? "Ganti gambar"}
               </span>
             </>
           ) : (
             <>
-              <span className="text-4xl leading-none font-normal">+</span>
-              <span className="mt-1 font-[family-name:var(--font-montserrat)] text-xs">
+              <Plus className="size-6 shrink-0 sm:size-8" aria-hidden="true" />
+              <span>
                 {isDragging ? "Drop the proof image here" : "Upload or drag the proof here"}
               </span>
             </>
           )}
-        </div>
-      </div>
+        </button>
+      </section>
 
       {error && (
-        <p role="alert" className="relative z-10 mb-4 text-center font-mono text-xs text-red-200">
+        <p role="alert" className="relative mb-4 w-full max-w-[42rem] rounded-xl border border-rose-200/40 bg-[#451b3b] px-3 py-2 text-center font-[family-name:var(--font-quicksand)] text-sm font-bold text-rose-100">
           {error}
         </p>
       )}
@@ -178,10 +168,11 @@ export default function PaymentForm() {
         type="button"
         onClick={handleSubmit}
         disabled={pending}
-        className="relative z-10 flex h-12 min-w-[200px] cursor-pointer items-center justify-center rounded-[16px] border-[2.5px] border-[#c6c6c6] bg-gradient-to-b from-[#2a4580] via-[#172b59] to-[#0c1836] px-8 font-[family-name:var(--font-montserrat)] text-lg font-semibold tracking-wider text-[#e6edf4] shadow-[0_0_16px_4px_rgba(1,29,62,0.36),inset_2px_4px_4px_rgba(0,0,0,0.25)] transition-all hover:-translate-y-0.5 hover:brightness-110 active:scale-[0.98] disabled:opacity-60 sm:min-w-[240px] sm:text-[24px]"
+        aria-busy={pending}
+        className={courseSubmitClassName}
       >
         {pending ? "UPLOADING..." : "SUBMIT"}
       </button>
-    </section>
+    </CoursePanel>
   );
 }

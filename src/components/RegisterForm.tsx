@@ -3,8 +3,8 @@
 import { useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowDownUp, ChevronDown, Search } from "lucide-react";
-import Mascot from "./Mascot";
+import { ArrowDownUp, Filter, Search } from "lucide-react";
+import CoursePanel, { courseSubmitClassName } from "./CoursePanel";
 
 type SortOrder = "default" | "desc" | "asc";
 
@@ -12,6 +12,9 @@ type RegisterFormProps = {
   initialCourses?: string[];
   initialQuery?: string;
 };
+
+const controlClassName =
+  "flex min-h-10 min-w-0 cursor-pointer items-center justify-center gap-1.5 rounded-[10px] border border-[#c6c6c6]/55 bg-[#241330]/75 px-3 py-1.5 text-center font-[family-name:var(--font-quicksand)] text-xs font-bold wrap-anywhere shadow-sm transition-colors hover:bg-[#241330] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:text-sm";
 
 export default function RegisterForm({ initialCourses, initialQuery }: RegisterFormProps) {
   const router = useRouter();
@@ -89,20 +92,16 @@ export default function RegisterForm({ initialCourses, initialQuery }: RegisterF
   const filterLabel = selectedCategory === "All" ? "Filter" : `Filter: ${selectedCategory}`;
 
   return (
-    <section className="relative mx-auto flex w-full max-w-[820px] flex-col items-center rounded-[32px] border-[2.5px] border-[#c6c6c6] bg-[linear-gradient(142deg,rgba(198,198,198,0.6)_3.6%,rgba(94,55,134,0.6)_90.5%)] px-4 py-8 shadow-[0_20px_60px_rgba(12,4,28,0.55)] backdrop-blur-md sm:rounded-[40px] sm:px-10 sm:py-10">
-      <div className="pointer-events-none absolute -top-6 -left-14 z-30 hidden sm:block md:-top-8 md:-left-20">
-        <Mascot pose="happy" tilt={-15} className="h-32 w-40 md:h-36 md:w-44" />
-      </div>
-
-      <h1 className="relative z-10 mb-5 text-center font-[family-name:var(--font-montserrat)] text-lg font-semibold tracking-wide text-[#e6edf4] uppercase sm:text-[26px]">
+    <CoursePanel className="lg:pb-28">
+      <h1 className="relative mb-5 text-center font-sans text-lg leading-tight font-semibold wrap-anywhere sm:text-2xl lg:mb-7 lg:text-[clamp(1.5rem,2.75vw,2.5rem)]">
         CHOOSE THE COURSE/COMPETITION
       </h1>
 
-      <div className="relative z-10 mb-6 flex w-full max-w-[520px] flex-wrap items-center justify-center gap-2.5 sm:flex-nowrap sm:gap-3">
+      <div className="relative mb-4 grid w-full max-w-[33rem] grid-cols-2 items-start gap-2 sm:grid-cols-[auto_auto_minmax(0,1fr)] lg:gap-x-6">
         <button
           type="button"
           onClick={cycleSort}
-          className="flex cursor-pointer items-center justify-center gap-2 rounded-[14px] border border-[#c6c6c6] bg-gradient-to-b from-[#2a4580] via-[#172b59] to-[#0c1836] px-4 py-1.5 font-[family-name:var(--font-quicksand)] text-xs font-bold tracking-[0.02em] text-[#e6edf4] shadow-[0_4px_10px_rgba(0,0,0,0.25)] transition hover:brightness-110 sm:text-sm"
+          className={controlClassName}
         >
           <span>{sortLabel}</span>
           <ArrowDownUp className="size-3.5 shrink-0" aria-hidden="true" />
@@ -110,10 +109,10 @@ export default function RegisterForm({ initialCourses, initialQuery }: RegisterF
         <button
           type="button"
           onClick={cycleFilter}
-          className="flex cursor-pointer items-center justify-center gap-2 rounded-[14px] border border-[#c6c6c6] bg-gradient-to-b from-[#2a4580] via-[#172b59] to-[#0c1836] px-4 py-1.5 font-[family-name:var(--font-quicksand)] text-xs font-bold tracking-[0.02em] text-[#e6edf4] shadow-[0_4px_10px_rgba(0,0,0,0.25)] transition hover:brightness-110 sm:text-sm"
+          className={`${controlClassName} sm:max-w-44`}
         >
           <span>{filterLabel}</span>
-          <ChevronDown className="size-3.5 shrink-0" aria-hidden="true" />
+          <Filter className="size-3.5 shrink-0" aria-hidden="true" />
         </button>
         <button
           type="button"
@@ -127,7 +126,7 @@ export default function RegisterForm({ initialCourses, initialQuery }: RegisterF
             });
           }}
           aria-expanded={showSearch}
-          className="flex min-w-[140px] flex-1 cursor-pointer items-center justify-center gap-2 rounded-[14px] border border-[#c6c6c6] bg-gradient-to-b from-[#2a4580] via-[#172b59] to-[#0c1836] px-5 py-1.5 font-[family-name:var(--font-quicksand)] text-xs font-bold tracking-[0.02em] text-[#e6edf4] shadow-[0_4px_10px_rgba(0,0,0,0.25)] transition hover:-translate-y-0.5 hover:brightness-110 active:scale-[0.98] sm:text-sm"
+          className={`${controlClassName} col-span-2 sm:col-span-1`}
         >
           <span>Search</span>
           <Search className="size-3.5 shrink-0" aria-hidden="true" />
@@ -141,7 +140,7 @@ export default function RegisterForm({ initialCourses, initialQuery }: RegisterF
             animate={{ opacity: 1, height: "auto" }}
             exit={{ opacity: 0, height: 0 }}
             transition={{ duration: 0.2 }}
-            className="relative z-10 mb-5 w-full max-w-[520px] overflow-hidden"
+            className="relative mb-5 w-full max-w-[33rem] overflow-hidden"
           >
             <input
               ref={searchInputRef}
@@ -153,93 +152,87 @@ export default function RegisterForm({ initialCourses, initialQuery }: RegisterF
                 setCurrentPage(1);
               }}
               placeholder="Cari pelatihan atau kompetisi..."
-              className="w-full rounded-[14px] border border-[#c6c6c6]/70 bg-[#12062b]/65 px-4 py-2.5 text-xs text-[#e6edf4] placeholder:text-[#e6edf4]/50 focus:border-[#e6edf4] focus:outline-none sm:text-sm"
+              className="w-full rounded-[10px] border border-[#c6c6c6]/70 bg-[#241330]/75 px-4 py-2.5 font-[family-name:var(--font-quicksand)] text-sm placeholder:text-[#e6edf4]/75 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-white"
             />
           </motion.div>
         )}
       </AnimatePresence>
 
-      <div className="relative z-10 min-h-[380px] w-full">
-        {sourceCourses.length === 0 ? (
-          <p className="py-12 text-center font-mono text-xs text-[#e6edf4]/80">
-            Belum ada program yang dibuka saat ini.
+      <div role="status" className="w-full text-center font-[family-name:var(--font-quicksand)] text-sm font-medium">
+        {currentCourses.length === 0 && (
+          <p className="rounded-xl border border-white/25 bg-[#241330]/65 px-4 py-10">
+            {sourceCourses.length === 0 ? "Belum ada program yang dibuka saat ini." : "Program tidak ditemukan."}
           </p>
-        ) : currentCourses.length === 0 ? (
-          <p className="py-12 text-center font-mono text-xs text-[#e6edf4]/80">
-            Program tidak ditemukan.
-          </p>
-        ) : (
-          currentCourses.map((course) => {
-            const isSelected = selectedCourses.includes(course);
-            return (
-              <motion.button
-                type="button"
-                key={course}
-                whileHover={{ y: -2 }}
-                whileTap={{ scale: 0.99 }}
-                transition={{ duration: 0.15 }}
-                onClick={() => toggleCourse(course)}
-                aria-pressed={isSelected}
-                className={`mb-4 flex w-full cursor-pointer items-center justify-between gap-4 rounded-[18px] border-[2.5px] border-[#c6c6c6] bg-[radial-gradient(ellipse_at_top_left,rgba(94,55,134,0.45),rgba(38,4,74,0.72))] px-5 py-4 text-left shadow-[0_0_32px_8px_rgba(49,5,95,0.45)] transition-colors hover:brightness-110 sm:rounded-[20px] sm:px-7 sm:py-5 ${
-                  isSelected ? "ring-2 ring-[#e6edf4]/70" : ""
-                }`}
-              >
-                <span className="font-[family-name:var(--font-montserrat)] text-sm font-semibold leading-[1.25] text-[#e6edf4] sm:text-[20px]">
-                  {course}
-                </span>
-                <span
-                  className={`flex size-8 shrink-0 items-center justify-center rounded-[10px] border border-black/15 bg-white shadow-sm transition-transform sm:size-10 sm:rounded-[12px] ${
-                    isSelected ? "scale-105" : ""
-                  }`}
-                >
-                  {isSelected && (
-                    <motion.svg
-                      initial={{ scale: 0.5, opacity: 0 }}
-                      animate={{ scale: 1, opacity: 1 }}
-                      transition={{ type: "spring", stiffness: 450, damping: 24 }}
-                      className="size-5 text-[#26044a] sm:size-6"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                      stroke="currentColor"
-                      aria-hidden="true"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={3}
-                        d="M5 13l4 4L19 7"
-                      />
-                    </motion.svg>
-                  )}
-                </span>
-              </motion.button>
-            );
-          })
         )}
       </div>
 
-      <div className="relative z-10 mt-4 flex w-full items-center justify-between gap-3">
-        {safePage > 1 ? (
+      {currentCourses.length > 0 && (
+        <ul className="relative grid w-full gap-3 sm:gap-5 lg:gap-8">
+          {currentCourses.map((course) => {
+            const isSelected = selectedCourses.includes(course);
+            return (
+              <li key={course}>
+                <motion.button
+                  type="button"
+                  whileHover={{ y: -2 }}
+                  whileTap={{ scale: 0.99 }}
+                  transition={{ duration: 0.15 }}
+                  onClick={() => toggleCourse(course)}
+                  aria-pressed={isSelected}
+                  className={`relative flex min-h-14 w-full cursor-pointer items-center justify-between gap-3 rounded-xl bg-[radial-gradient(ellipse_at_top_left,#5e378644,#26044a50)] px-3 py-3 text-left shadow-[0_0_30px_6px_#31055f65] before:pointer-events-none before:absolute before:inset-0 before:rounded-[inherit] before:bg-linear-to-r before:from-[#c6c6c6] before:to-[#5e3786] before:p-0.5 before:mask-[linear-gradient(#fff_0_0)_content-box,linear-gradient(#fff_0_0)] before:mask-exclude hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:px-5 lg:min-h-[6.5rem] lg:rounded-2xl lg:px-7 ${
+                    isSelected ? "ring-2 ring-[#e6edf4]" : ""
+                  }`}
+                >
+                  <span className="min-w-0 font-sans text-sm leading-tight font-semibold wrap-anywhere sm:text-xl lg:text-[clamp(1.25rem,2.2vw,2rem)]">
+                    {course}
+                  </span>
+                  <span
+                    aria-hidden="true"
+                    className="flex size-7 shrink-0 items-center justify-center rounded-[7px] bg-white sm:size-9 lg:size-12 lg:rounded-xl"
+                  >
+                    {isSelected && (
+                      <motion.svg
+                        initial={{ scale: 0.5, opacity: 0 }}
+                        animate={{ scale: 1, opacity: 1 }}
+                        transition={{ type: "spring", stiffness: 450, damping: 24 }}
+                        className="size-5 text-[#26044a] sm:size-6"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                        aria-hidden="true"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={3}
+                          d="M5 13l4 4L19 7"
+                        />
+                      </motion.svg>
+                    )}
+                  </span>
+                </motion.button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      <div className="relative mt-7 grid w-full grid-cols-2 justify-items-center gap-2 sm:grid-cols-[1fr_minmax(0,20rem)_1fr] sm:items-center lg:mt-18">
+        {safePage > 1 && (
           <button
             type="button"
             onClick={() => setCurrentPage((p) => p - 1)}
-            className="relative z-10 flex h-10 cursor-pointer items-center justify-center rounded-[14px] border border-[#c6c6c6] bg-gradient-to-b from-[#2a4580] via-[#172b59] to-[#0c1836] px-4 font-[family-name:var(--font-montserrat)] text-xs font-semibold tracking-wider text-[#e6edf4] shadow-[0_4px_10px_rgba(0,0,0,0.25)] transition hover:brightness-110 sm:px-6"
+            className={`${controlClassName} col-start-1 row-start-2 sm:row-start-1 sm:justify-self-start`}
           >
             BACK
           </button>
-        ) : (
-          <div className="w-[72px] sm:w-[92px]" />
         )}
 
         <button
           type="button"
           onClick={handleSubmit}
           disabled={selectedCourses.length === 0}
-          className={`relative z-10 flex h-12 min-w-[180px] items-center justify-center gap-2 rounded-[16px] border-[2.5px] border-[#c6c6c6] bg-gradient-to-b from-[#2a4580] via-[#172b59] to-[#0c1836] px-8 font-[family-name:var(--font-montserrat)] text-lg font-semibold tracking-wider text-[#e6edf4] shadow-[0_0_16px_4px_rgba(1,29,62,0.36),inset_2px_4px_4px_rgba(0,0,0,0.25)] transition-all sm:min-w-[240px] sm:text-[24px] ${
-            selectedCourses.length === 0
-              ? "cursor-not-allowed opacity-50"
-              : "cursor-pointer hover:-translate-y-0.5 hover:brightness-110 active:scale-[0.98]"
-          }`}
+          className={`${courseSubmitClassName} col-span-2 col-start-1 row-start-1 sm:col-span-1 sm:col-start-2`}
         >
           <span>SUBMIT</span>
           {selectedCourses.length > 0 && (
@@ -249,18 +242,16 @@ export default function RegisterForm({ initialCourses, initialQuery }: RegisterF
           )}
         </button>
 
-        {safePage < totalPages ? (
+        {safePage < totalPages && (
           <button
             type="button"
             onClick={() => setCurrentPage((p) => p + 1)}
-            className="relative z-10 flex h-10 cursor-pointer items-center justify-center rounded-[14px] border border-[#c6c6c6] bg-gradient-to-b from-[#2a4580] via-[#172b59] to-[#0c1836] px-4 font-[family-name:var(--font-montserrat)] text-xs font-semibold tracking-wider text-[#e6edf4] shadow-[0_4px_10px_rgba(0,0,0,0.25)] transition hover:brightness-110 sm:px-6"
+            className={`${controlClassName} col-start-2 row-start-2 sm:col-start-3 sm:row-start-1 sm:justify-self-end`}
           >
             NEXT
           </button>
-        ) : (
-          <div className="w-[72px] sm:w-[92px]" />
         )}
       </div>
-    </section>
+    </CoursePanel>
   );
 }

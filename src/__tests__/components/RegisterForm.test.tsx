@@ -51,6 +51,19 @@ describe("RegisterForm Component", () => {
     expect(screen.getByRole("button", { name: /SUBMIT/i })).toBeDisabled();
   });
 
+  it("announces an empty search result without moving focus from the search field", () => {
+    const { rerender } = render(
+      <RegisterForm initialCourses={["Pelatihan Genap - STM32"]} initialQuery="STM" />,
+    );
+    const search = screen.getByRole("searchbox", { name: /Cari program/i });
+    search.focus();
+    fireEvent.change(search, { target: { value: "Tidak ada" } });
+    rerender(<RegisterForm initialCourses={["Pelatihan Genap - STM32"]} initialQuery="STM" />);
+
+    expect(screen.getByRole("status")).toHaveTextContent("Program tidak ditemukan.");
+    expect(search).toHaveFocus();
+  });
+
   it("filters courses when searching and navigates to /payment with selected courses", () => {
     render(<RegisterForm initialCourses={SAMPLE_COURSES} />);
 
