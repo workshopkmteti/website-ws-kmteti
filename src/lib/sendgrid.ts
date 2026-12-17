@@ -80,6 +80,7 @@ export async function sendTrainingCompletedEmail(params: {
   programTitle: string;
   refundProofBase64: string;
   refundProofFilename: string;
+  refundProofContentType: string;
   certificateUrl: string;
 }): Promise<{ ok: boolean }> {
   await deliverEmail({
@@ -90,9 +91,24 @@ export async function sendTrainingCompletedEmail(params: {
       {
         content: params.refundProofBase64,
         filename: params.refundProofFilename,
-        type: "image/png",
+        type: params.refundProofContentType,
       },
     ],
+  });
+
+  return { ok: true };
+}
+
+export async function sendPaymentRejectedEmail(params: {
+  to: string;
+  participantName: string;
+  programTitle: string;
+  reason: string;
+}): Promise<{ ok: boolean }> {
+  await deliverEmail({
+    to: params.to,
+    subject: `[Workshop KMTETI] Bukti Pembayaran ${params.programTitle} Ditolak`,
+    text: `Halo ${params.participantName},\n\nBukti commitment fee Anda untuk ${params.programTitle} belum dapat kami terima.\nAlasan: ${params.reason}\n\nSilakan daftar kembali dan unggah bukti pembayaran yang sesuai.\n`,
   });
 
   return { ok: true };
