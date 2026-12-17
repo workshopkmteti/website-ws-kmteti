@@ -54,16 +54,29 @@ describe("Backend Server Actions", () => {
       data: { user: { id: "user-1", email: "user@ugm.ac.id" } },
       error: null,
     });
-    mockFrom.mockImplementation(() => makeAdminQueryChain());
+    mockFrom.mockImplementation((table: string) => {
+      if (table === "programs") {
+        const programsChain = {
+          select: vi.fn(() => programsChain),
+          eq: vi.fn(async () => ({
+            data: [{ tag: "Pelatihan Genap", title: "IMAGE PROCESSING" }],
+            error: null,
+          })),
+        };
+        return programsChain;
+      }
+      return makeAdminQueryChain();
+    });
     mockStorageFrom.mockReturnValue({
       upload: vi.fn(async () => ({ data: { path: "proofs/user-1.png" }, error: null })),
+      remove: vi.fn(async () => ({ data: [], error: null })),
     });
     mockSendRegEmail.mockResolvedValue({ ok: true });
   });
 
   it("rejects commitment fee proof larger than 1 MB server-side", async () => {
     const formData = new FormData();
-    formData.append("courses", "IMAGE PROCESSING");
+    formData.append("courses", "Pelatihan Genap - IMAGE PROCESSING");
     const bigFile = new File(["x"], "proof.png", { type: "image/png" });
     Object.defineProperty(bigFile, "size", { value: 1024 * 1024 + 1 });
     formData.append("proof", bigFile);
@@ -75,7 +88,7 @@ describe("Backend Server Actions", () => {
 
   it("accepts valid commitment fee proof <= 1 MB", async () => {
     const formData = new FormData();
-    formData.append("courses", "IMAGE PROCESSING");
+    formData.append("courses", "Pelatihan Genap - IMAGE PROCESSING");
     const validFile = new File(["img"], "proof.png", { type: "image/png" });
     formData.append("proof", validFile);
 

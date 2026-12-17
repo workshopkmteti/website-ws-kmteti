@@ -6,28 +6,6 @@ import { AnimatePresence, motion } from "framer-motion";
 import { ArrowDownUp, ChevronDown, Search } from "lucide-react";
 import Mascot from "./Mascot";
 
-const COURSES = [
-  "TETI Programming Week - CTF",
-  "TETI Programming Week - Innovation",
-  "Bootcamp - Artificial Intelligence",
-  "Pelatihan Genap - STM32",
-  "Pelatihan Genap - Web Development II",
-  "Bootcamp - Data Science",
-  "Bootcamp - Mobile Dev",
-  "Pelatihan Ganjil - UI/UX Design",
-  "Pelatihan Ganjil - Cybersecurity",
-  "KMTETI Hackathon 2026",
-];
-
-const CATEGORIES = [
-  "All",
-  "Bootcamp",
-  "Pelatihan Genap",
-  "Pelatihan Ganjil",
-  "TETI Programming Week",
-  "KMTETI Hackathon",
-] as const;
-
 type SortOrder = "default" | "desc" | "asc";
 
 type RegisterFormProps = {
@@ -36,8 +14,17 @@ type RegisterFormProps = {
 
 export default function RegisterForm({ initialCourses }: RegisterFormProps) {
   const router = useRouter();
-  const sourceCourses =
-    initialCourses && initialCourses.length > 0 ? initialCourses : COURSES;
+  const sourceCourses = useMemo(() => initialCourses ?? [], [initialCourses]);
+  const categories = useMemo(() => {
+    const tags = new Set<string>();
+    for (const course of sourceCourses) {
+      const separatorIndex = course.indexOf(" - ");
+      if (separatorIndex > 0) {
+        tags.add(course.slice(0, separatorIndex).trim());
+      }
+    }
+    return ["All", ...Array.from(tags)];
+  }, [sourceCourses]);
   const [selectedCourses, setSelectedCourses] = useState<string[]>([]);
   const [currentPage, setCurrentPage] = useState(1);
   const [sortOrder, setSortOrder] = useState<SortOrder>("default");
@@ -82,8 +69,8 @@ export default function RegisterForm({ initialCourses }: RegisterFormProps) {
   };
 
   const cycleFilter = () => {
-    const idx = CATEGORIES.indexOf(selectedCategory as (typeof CATEGORIES)[number]);
-    const next = CATEGORIES[(idx + 1) % CATEGORIES.length];
+    const idx = categories.indexOf(selectedCategory);
+    const next = categories[(idx + 1) % categories.length] ?? "All";
     setSelectedCategory(next);
     setCurrentPage(1);
   };
@@ -170,7 +157,11 @@ export default function RegisterForm({ initialCourses }: RegisterFormProps) {
       </AnimatePresence>
 
       <div className="relative z-10 min-h-[380px] w-full">
-        {currentCourses.length === 0 ? (
+        {sourceCourses.length === 0 ? (
+          <p className="py-12 text-center font-mono text-xs text-[#e6edf4]/80">
+            Belum ada program yang dibuka saat ini.
+          </p>
+        ) : currentCourses.length === 0 ? (
           <p className="py-12 text-center font-mono text-xs text-[#e6edf4]/80">
             Program tidak ditemukan.
           </p>

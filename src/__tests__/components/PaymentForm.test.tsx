@@ -4,10 +4,11 @@ import PaymentForm from "@/components/PaymentForm";
 
 const pushMock = vi.fn();
 const submitRegistrationMock = vi.fn();
+let currentSearchParams = "courses=Pelatihan%20Genap%20-%20STM32";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: pushMock }),
-  useSearchParams: () => new URLSearchParams("courses=Pelatihan%20Genap%20-%20STM32"),
+  useSearchParams: () => new URLSearchParams(currentSearchParams),
 }));
 
 vi.mock("@/actions/registration", () => ({
@@ -17,6 +18,7 @@ vi.mock("@/actions/registration", () => ({
 describe("PaymentForm Component", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    currentSearchParams = "courses=Pelatihan%20Genap%20-%20STM32";
     globalThis.URL.createObjectURL = vi.fn(() => "blob:mock-preview");
     submitRegistrationMock.mockResolvedValue({ ok: true });
   });
@@ -33,6 +35,21 @@ describe("PaymentForm Component", () => {
     expect(screen.getByRole("alert")).toHaveTextContent(/upload bukti pembayaran/i);
     expect(submitRegistrationMock).not.toHaveBeenCalled();
     expect(pushMock).not.toHaveBeenCalled();
+  });
+
+  it("shows an empty state and blocks submit without falling back to Workshop KMTETI when no courses are selected", () => {
+    currentSearchParams = "";
+    render(<PaymentForm />);
+
+    expect(screen.getByText(/Belum ada program yang dipilih/i)).toBeInTheDocument();
+
+    const fileInput = screen.getByLabelText(/Upload bukti pembayaran/i);
+    const validFile = new File(["img"], "proof.png", { type: "image/png" });
+    fireEvent.change(fileInput, { target: { files: [validFile] } });
+
+    fireEvent.click(screen.getByRole("button", { name: /SUBMIT/i }));
+    expect(screen.getByRole("alert")).toHaveTextContent(/minimal satu program/i);
+    expect(submitRegistrationMock).not.toHaveBeenCalled();
   });
 
   it("submits via submitRegistrationAction and navigates to /dashboard on success", async () => {
