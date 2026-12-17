@@ -5,8 +5,7 @@ import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import { registerCompetitionAction } from "@/actions/competition";
 import type { ActionResult } from "@/types/backend";
-import Mascot from "@/components/Mascot";
-import SearchControls, { PILL_CLASS, type SearchState } from "@/components/SearchControls";
+import SearchControls, { type SearchState } from "@/components/SearchControls";
 import {
   COMPETITION_STATUSES,
   formatDue,
@@ -20,10 +19,10 @@ const SORT_OPTIONS = [
 ];
 
 const CARD_CLASS =
-  "relative z-10 flex flex-col gap-3 rounded-[24px] border-2 border-[#c6c6c6]/85 bg-[linear-gradient(142deg,rgba(198,198,198,0.22)_4%,rgba(94,55,134,0.42)_90%)] px-5 py-5 shadow-[0_12px_36px_rgba(12,4,28,0.45)] backdrop-blur-md transition-colors hover:border-[#c6c6c6] sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-7 sm:py-5";
+  "flex min-h-[148px] flex-col justify-center gap-4 rounded-3xl bg-[#d9d9d9] px-5 py-5 text-[#222] sm:rounded-[30px] sm:px-8 lg:min-h-[305px] lg:px-10";
 
 const PANEL_CLASS =
-  "-mt-4 flex flex-col items-center justify-center rounded-b-[20px] border-2 border-t-0 border-[#c6c6c6]/85 bg-[radial-gradient(72%_120%_at_20.8%_-15.5%,rgba(54,38,167,1)_0%,rgba(54,22,136,1)_24.62%,rgba(54,5,104,1)_49.24%,rgba(42,4,81,1)_74.62%,rgba(30,3,57,1)_100%)] px-6 pt-8 pb-6";
+  "mt-2 flex flex-col items-center justify-center rounded-2xl border border-[#d9d9d9] px-4 py-4";
 
 const BUTTON_CLASS =
   "w-full rounded-[14px] border-[1.5px] border-[#c6c6c6] bg-gradient-to-b from-[#2a4580] via-[#172b59] to-[#0c1836] px-7 py-2.5 text-center font-[family-name:var(--font-montserrat)] text-sm font-semibold tracking-wide text-[#e6edf4] shadow-[0_0_16px_4px_rgba(1,29,62,0.36),inset_2px_4px_4px_0_rgba(0,0,0,0.25)] transition-all hover:-translate-y-0.5 hover:brightness-110 active:scale-[0.98] sm:w-fit";
@@ -42,25 +41,18 @@ function ChevronRightIcon({ className = "" }: { className?: string }) {
   );
 }
 
-function CardBody({ title, event, dueAt, status }: CompetitionSummary) {
+function CardBody({ title, event, status }: CompetitionSummary) {
   return (
-    <>
-      <div className="flex flex-col gap-1">
-        <h2 className="font-[family-name:var(--font-montserrat)] text-lg font-semibold leading-snug text-[#e6edf4] sm:text-xl">
-          {title}
-        </h2>
-        <p className="font-[family-name:var(--font-quicksand)] text-sm font-medium text-[#e6edf4]/85">
-          Event: {event}
-        </p>
-        <p className="font-mono text-xs text-[#e6edf4]/70">
-          Due: {formatDue(dueAt)}
-        </p>
+    <div className="flex flex-wrap items-start justify-between gap-4 sm:items-center">
+      <div className="min-w-0 wrap-break-word">
+        <h2 className="text-xl leading-snug font-bold text-[#222] sm:text-2xl lg:text-3xl">{title}</h2>
+        <p className="mt-1 text-sm text-[#333] sm:text-lg">Event: {event}</p>
       </div>
-      <span className={`${PILL_CLASS} self-start sm:self-center`}>
+      <span className="inline-flex items-center justify-center gap-1 rounded-xl border border-[#333] px-3 py-1.5 text-sm font-semibold">
         {status}
         <ChevronRightIcon className="transition-transform group-open:rotate-90" />
       </span>
-    </>
+    </div>
   );
 }
 
@@ -82,41 +74,38 @@ function RegisterCompetitionForm({ slug }: { slug: string }) {
 }
 
 function CompetitionRow(competition: CompetitionSummary) {
-  if (competition.status === "Closed" || competition.status === "Upcoming") {
-    return (
-      <article className={CARD_CLASS}>
-        <CardBody {...competition} />
-      </article>
-    );
-  }
-
   return (
-    <details className="group">
-      <summary
-        className={`${CARD_CLASS} cursor-pointer list-none [&::-webkit-details-marker]:hidden`}
-      >
-        <CardBody {...competition} />
-      </summary>
-      <div className={PANEL_CLASS}>
-        {competition.status === "Ongoing" ? (
-          <RegisterCompetitionForm slug={competition.slug} />
-        ) : (
-          <Link href={`/competition/${competition.slug}`} className={BUTTON_CLASS}>
-            GO TO COMPETITION
-          </Link>
-        )}
-      </div>
-    </details>
+    <article>
+      <p className="mb-4 text-base leading-tight font-bold text-white uppercase sm:text-xl lg:mb-5 lg:text-[29px]">
+        <time dateTime={competition.dueAt}>Due: {formatDue(competition.dueAt)}</time>
+      </p>
+      {competition.status === "Closed" || competition.status === "Upcoming" ? (
+        <div className={CARD_CLASS}>
+          <CardBody {...competition} />
+        </div>
+      ) : (
+        <details className="group">
+          <summary
+            className={`${CARD_CLASS} cursor-pointer list-none transition-colors hover:bg-[#ebebeb] focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-white [&::-webkit-details-marker]:hidden`}
+          >
+            <CardBody {...competition} />
+          </summary>
+          <div className={PANEL_CLASS}>
+            {competition.status === "Ongoing" ? (
+              <RegisterCompetitionForm slug={competition.slug} />
+            ) : (
+              <Link href={`/competition/${competition.slug}`} className={BUTTON_CLASS}>
+                GO TO COMPETITION
+              </Link>
+            )}
+          </div>
+        </details>
+      )}
+    </article>
   );
 }
 
-export default function CompetitionView({
-  competitions,
-  userName,
-}: {
-  competitions: CompetitionSummary[];
-  userName: string;
-}) {
+export default function CompetitionView({ competitions }: { competitions: CompetitionSummary[] }) {
   const [search, setSearch] = useState<SearchState>({ query: "", filter: "All", sort: "due" });
   const visible = useMemo(
     () => searchCompetitions(competitions, { query: search.query, status: search.filter, sort: search.sort }),
@@ -124,18 +113,10 @@ export default function CompetitionView({
   );
 
   return (
-    <div className="relative mx-auto flex w-full max-w-4xl flex-col items-center gap-6 pt-4 pb-12 sm:gap-7">
-      <div className="flex items-center justify-center gap-4">
-        <div className="hidden h-20 w-24 shrink-0 sm:block sm:h-24 sm:w-28">
-          <Mascot
-            pose="happy"
-            className="!h-full !w-full"
-          />
-        </div>
-        <h1 className="text-center font-[family-name:var(--font-montserrat)] text-2xl font-bold tracking-wide text-[#e6edf4] uppercase sm:text-3xl">
-          YOUR COMPETITION, {userName}!
-        </h1>
-      </div>
+    <div className="relative mx-auto flex w-full max-w-[1158px] flex-col items-center gap-6 pb-12 font-sans sm:gap-8 lg:gap-10">
+      <h1 className="text-center text-2xl leading-tight font-bold text-white uppercase sm:text-4xl lg:text-5xl">
+        Your Competitions
+      </h1>
 
       <SearchControls
         state={search}
@@ -144,7 +125,7 @@ export default function CompetitionView({
         sortOptions={SORT_OPTIONS}
       />
 
-      <div className="flex w-full flex-col gap-4 sm:gap-5">
+      <section aria-label="Competitions" className="mt-2 flex w-full flex-col gap-7 sm:gap-12 lg:mt-5 lg:gap-[86px]">
         <AnimatePresence initial={false} mode="popLayout">
           {visible.map((competition) => (
             <motion.div
@@ -154,7 +135,6 @@ export default function CompetitionView({
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.96 }}
               transition={{ duration: 0.25, ease: "easeOut" }}
-              whileHover={{ scale: 1.01 }}
             >
               <CompetitionRow {...competition} />
             </motion.div>
@@ -169,7 +149,7 @@ export default function CompetitionView({
             No competitions found.
           </motion.p>
         )}
-      </div>
+      </section>
     </div>
   );
 }

@@ -25,9 +25,9 @@ describe("CompetitionPage", () => {
     vi.mocked(registerCompetitionAction).mockReset();
   });
 
-  it("shows the participant name and lists the queried competitions by deadline", async () => {
+  it("shows the competition heading and lists the queried competitions by deadline", async () => {
     await renderPage();
-    expect(screen.getByRole("heading", { name: /your competition, alya rahma!/i })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /your competitions/i })).toBeInTheDocument();
     expect(screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent)).toEqual([
       "Design Sprint", "Robotics Challenge", "Web Summit",
     ]);
