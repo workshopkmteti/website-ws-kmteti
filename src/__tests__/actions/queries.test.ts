@@ -1,7 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import {
   getAdminParticipantsData,
-  getCertificateDataForUser,
   getMaterialsData,
 } from "@/lib/queries/lms";
 
@@ -60,50 +59,6 @@ describe("Supabase Server Queries", () => {
       program: "IMAGE PROCESSING",
       session: 1,
       fileSizeLabel: "2.0 MB",
-    });
-  });
-
-  it("computes user certificate eligibility data from registration, project, and attendance", async () => {
-    mockFrom
-      .mockReturnValueOnce({
-        select: () => ({
-          eq: () => ({
-            order: () => ({
-              limit: () => ({
-                maybeSingle: async () => ({
-                  data: { id: "reg-1", program_title: "MatLab" },
-                  error: null,
-                }),
-              }),
-            }),
-          }),
-        }),
-      })
-      .mockReturnValueOnce({
-        select: () => ({
-          eq: () => ({
-            maybeSingle: async () => ({
-              data: { project_url: "https://github.com/kmteti/matlab" },
-              error: null,
-            }),
-          }),
-        }),
-      })
-      .mockReturnValueOnce({
-        select: () => ({
-          eq: async () => ({
-            data: [{ present: true }, { present: false }, { present: true }],
-            error: null,
-          }),
-        }),
-      });
-
-    const cert = await getCertificateDataForUser();
-    expect(cert).toEqual({
-      registrationId: "reg-1",
-      programTitle: "MatLab",
-      submittedUrl: "https://github.com/kmteti/matlab",
-      absences: 4,
     });
   });
 

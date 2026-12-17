@@ -5,19 +5,14 @@ import { getCertificateDataForUser, getCurrentUserSummary } from "@/lib/queries/
 export const dynamic = "force-dynamic";
 
 export default async function CertificatePage() {
-  const [user, cert] = await Promise.all([
+  const [user, registrations] = await Promise.all([
     getCurrentUserSummary(),
     getCertificateDataForUser(),
   ]);
 
   return (
     <DashboardShell activeHref="/certificate" userName={user.name} userRole={user.role}>
-      <CertificateView
-        registrationId={cert.registrationId}
-        programTitle={cert.programTitle}
-        initialSubmittedUrl={cert.submittedUrl}
-        initialAbsences={cert.absences}
-      />
+      <CertificateView registrations={registrations} />
     </DashboardShell>
   );
 }
