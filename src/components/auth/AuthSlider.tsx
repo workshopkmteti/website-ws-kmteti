@@ -1,12 +1,14 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   loginAction,
   registerAction,
   signInWithGoogleAction,
 } from "@/actions/auth";
+import { MIN_PASSWORD_LENGTH } from "@/utils/validation";
 import AuthButton from "./AuthButton";
 import AuthField from "./AuthField";
 import GoogleButton from "./GoogleButton";
@@ -56,6 +58,11 @@ export default function AuthSlider({ initialMode }: AuthSliderProps) {
     const email = String(formData.get("email") ?? "").trim();
     const password = String(formData.get("password") ?? "");
     const confirmPassword = String(formData.get("confirmPassword") ?? "");
+
+    if (password.length < MIN_PASSWORD_LENGTH) {
+      setRegisterError(`Password minimal ${MIN_PASSWORD_LENGTH} karakter.`);
+      return;
+    }
 
     if (password !== confirmPassword) {
       setRegisterError("Password dan konfirmasi password tidak cocok.");
@@ -236,6 +243,14 @@ function LoginForm({
         icon={<LockIcon />}
         required
       />
+      <div className="-mt-1 flex justify-end">
+        <Link
+          href="/auth/forgot-password"
+          className="font-mono text-xs tracking-[0.02em] text-[#c1b2d0] underline-offset-4 transition-colors hover:text-[#ebe6f0] hover:underline"
+        >
+          Lupa password?
+        </Link>
+      </div>
       {error && (
         <p role="alert" className="font-mono text-xs text-rose-300">
           {error}
@@ -297,6 +312,7 @@ function RegisterForm({
         type="password"
         placeholder="Buat password Anda"
         autoComplete="new-password"
+        minLength={MIN_PASSWORD_LENGTH}
         icon={<LockIcon />}
         required
       />
@@ -307,6 +323,7 @@ function RegisterForm({
         type="password"
         placeholder="Ulangi password Anda"
         autoComplete="new-password"
+        minLength={MIN_PASSWORD_LENGTH}
         icon={<LockIcon />}
         required
       />
