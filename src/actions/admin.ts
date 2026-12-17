@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { createSupabaseAdminClient, createSupabaseServerClient } from "@/lib/supabase/server";
 import {
   sendPaymentRejectedEmail,
@@ -475,5 +476,36 @@ export async function deleteDataByTypeAction(
     return { ok: false, error: logError.message };
   }
 
+  return { ok: true };
+}
+
+export async function recordGradeAction(
+  submissionId: string,
+  grade: number,
+  feedback?: string,
+): Promise<ActionResult> {
+  const gate = await requireAdmin();
+  if ("error" in gate) return { ok: false, error: gate.error };
+
+  if (typeof submissionId !== "string" || !submissionId || !Number.isFinite(grade)
+    || (feedback !== undefined && typeof feedback !== "string")) {
+    return { ok: false, error: "Data penilaian tidak valid." };
+  }
+
+  const admin = createSupabaseAdminClient();
+  const { data, error } = await admin.from("assignment_submissions")
+    .update({
+      grade,
+      feedback: feedback?.trim() || null,
+      graded_at: new Date().toISOString(),
+      graded_by: gate.userId,
+    })
+    .eq("id", submissionId)
+    .select("assignment_id")
+    .maybeSingle();
+
+  if (error || !data) return { ok: false, error: "Nilai penugasan gagal disimpan." };
+
+  revalidatePath(`/assignment/${data.assignment_id}`);
   return { ok: true };
 }
