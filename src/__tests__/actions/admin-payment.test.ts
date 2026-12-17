@@ -162,7 +162,11 @@ describe("attendance actions", () => {
 });
 
 describe("sendRefundAndCertificateAction", () => {
-  function refundForm(file: File | null = new File(["img"], "bukti.png", { type: "image/png" })) {
+  const VALID_PNG_BYTES = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00]);
+
+  function refundForm(
+    file: File | null = new File([VALID_PNG_BYTES], "bukti.png", { type: "image/png" }),
+  ) {
     const formData = new FormData();
     formData.append("registrationId", "reg-1");
     if (file) formData.append("proof", file);
@@ -238,7 +242,7 @@ describe("sendRefundAndCertificateAction", () => {
     const pdf = new File(["x"], "bukti.pdf", { type: "application/pdf" });
     expect((await sendRefundAndCertificateAction(refundForm(pdf))).ok).toBe(false);
 
-    const large = new File(["x"], "bukti.png", { type: "image/png" });
+    const large = new File([VALID_PNG_BYTES], "bukti.png", { type: "image/png" });
     Object.defineProperty(large, "size", { value: 1024 * 1024 + 1 });
     expect(await sendRefundAndCertificateAction(refundForm(large))).toEqual({
       ok: false,
@@ -247,6 +251,20 @@ describe("sendRefundAndCertificateAction", () => {
 
     expect((await sendRefundAndCertificateAction(refundForm(null))).ok).toBe(false);
     expect(mockSendRefund).not.toHaveBeenCalled();
+  });
+
+  it("rejects refund proof with invalid or mismatched magic bytes", async () => {
+    const spoofed = new File(["not-a-png"], "bukti.png", { type: "image/png" });
+    const res1 = await sendRefundAndCertificateAction(refundForm(spoofed));
+    expect(res1.ok).toBe(false);
+    expect(mockStorageUpload).not.toHaveBeenCalled();
+    expect(mockSendRefund).not.toHaveBeenCalled();
+
+    const jpegBytes = new Uint8Array([0xff, 0xd8, 0xff, 0xe0]);
+    const mismatched = new File([jpegBytes], "bukti.png", { type: "image/png" });
+    const res2 = await sendRefundAndCertificateAction(refundForm(mismatched));
+    expect(res2.ok).toBe(false);
+    expect(mockStorageUpload).not.toHaveBeenCalled();
   });
 
   it("does not mark the notification as sent when the email fails", async () => {

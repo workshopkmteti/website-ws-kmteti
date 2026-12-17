@@ -89,7 +89,8 @@ describe("Backend Server Actions", () => {
   it("accepts valid commitment fee proof <= 1 MB", async () => {
     const formData = new FormData();
     formData.append("courses", "Pelatihan Genap - IMAGE PROCESSING");
-    const validFile = new File(["img"], "proof.png", { type: "image/png" });
+    const pngBytes = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00]);
+    const validFile = new File([pngBytes], "proof.png", { type: "image/png" });
     formData.append("proof", validFile);
 
     const res = await submitRegistrationAction(formData);
