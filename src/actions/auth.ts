@@ -2,6 +2,9 @@
 
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type { ActionResult } from "@/types/backend";
+import { MIN_PASSWORD_LENGTH } from "@/utils/validation";
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export async function loginAction(formData: FormData): Promise<ActionResult> {
   const email = String(formData.get("email") ?? formData.get("username") ?? "").trim();
@@ -26,7 +29,15 @@ export async function registerAction(formData: FormData): Promise<ActionResult> 
   const password = String(formData.get("password") ?? "");
   const confirmPassword = String(formData.get("confirmPassword") ?? "");
 
-  if (!email || !password || password !== confirmPassword) {
+  if (!email || !password) {
+    return { ok: false, error: "Email dan password wajib diisi." };
+  }
+
+  if (password.length < MIN_PASSWORD_LENGTH) {
+    return { ok: false, error: `Password minimal ${MIN_PASSWORD_LENGTH} karakter.` };
+  }
+
+  if (password !== confirmPassword) {
     return { ok: false, error: "Data pendaftaran tidak valid atau password tidak cocok." };
   }
 
@@ -35,6 +46,32 @@ export async function registerAction(formData: FormData): Promise<ActionResult> 
     email,
     password,
     options: { data: { full_name: fullName } },
+  });
+
+  if (error) {
+    return { ok: false, error: error.message };
+  }
+
+  return { ok: true };
+}
+
+export async function requestPasswordResetAction(
+  email: string,
+  origin: string,
+): Promise<ActionResult> {
+  const trimmedEmail = email.trim();
+  if (!EMAIL_PATTERN.test(trimmedEmail)) {
+    return { ok: false, error: "Masukkan alamat email yang valid." };
+  }
+
+  const baseOrigin = origin.trim().replace(/\/+$/, "");
+  if (!baseOrigin) {
+    return { ok: false, error: "Origin aplikasi tidak valid." };
+  }
+
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.auth.resetPasswordForEmail(trimmedEmail, {
+    redirectTo: `${baseOrigin}/auth/callback?next=/auth/reset-password`,
   });
 
   if (error) {
