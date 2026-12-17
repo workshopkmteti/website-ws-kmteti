@@ -1,7 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { createSupabaseAdminClient, createSupabaseServerClient } from "@/lib/supabase/server";
+import { createSupabaseAdminClient } from "@/lib/supabase/server";
+import { requireAdmin } from "@/lib/auth/require-admin";
 import {
   sendPaymentRejectedEmail,
   sendRegistrationConfirmedEmail,
@@ -22,31 +23,6 @@ import {
 import { programLabel } from "@/features/programs/label";
 import { unwrapRelation } from "@/utils/relation";
 import type { ActionResult, DeletableTable, PaymentApprovalStatus } from "@/types/backend";
-
-async function requireAdmin(): Promise<{ userId: string } | { error: string }> {
-  const supabase = await createSupabaseServerClient();
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
-
-  if (authError || !user) {
-    return { error: "Unauthorized" };
-  }
-
-  const admin = createSupabaseAdminClient();
-  const { data: profile } = await admin
-    .from("profiles")
-    .select("role")
-    .eq("id", user.id)
-    .single();
-
-  if (profile?.role !== "admin") {
-    return { error: "Forbidden" };
-  }
-
-  return { userId: user.id };
-}
 
 type EmailTemplate = "registration_confirmed" | "payment_rejected" | "refund_and_certificate";
 type EmailStatus = "sent" | "failed" | "skipped";
