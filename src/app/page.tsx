@@ -11,8 +11,13 @@ import Faq from "@/components/Faq";
 import Cta from "@/components/Cta";
 import Footer from "@/components/Footer";
 import Mascot from "@/components/Mascot";
+import { getPublicPrograms } from "@/lib/queries/programs";
 
-export default function Home() {
+export const dynamic = "force-dynamic";
+
+export default async function Home() {
+  const programs = await getPublicPrograms();
+
   return (
     <div className="relative flex min-h-screen flex-col">
       <Background />
@@ -21,7 +26,7 @@ export default function Home() {
         <Hero />
         <AboutUs />
         <WhyUs />
-        <OnGoing />
+        <OnGoing programs={programs} />
         <Timer />
         <Timeline />
         <OurEvents />

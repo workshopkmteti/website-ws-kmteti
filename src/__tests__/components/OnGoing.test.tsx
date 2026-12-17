@@ -1,18 +1,42 @@
 import { render, screen, fireEvent } from "@testing-library/react";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import OnGoing from "@/components/OnGoing";
+import type { PublicProgram } from "@/features/programs/public";
+
+const OPEN_PROGRAM: PublicProgram = {
+  id: "prog-1",
+  slug: "image-processing",
+  tag: "Pelatihan Genap",
+  title: "IMAGE PROCESSING",
+  label: "Pelatihan Genap - IMAGE PROCESSING",
+  description: "Pelatihan pengolahan citra digital menggunakan OpenCV dan Python.",
+  schedule: "6 Sesi (Setiap Hari Sabtu, 09:00 - 12:00 WIB)",
+  prerequisites: "Dasar Pemrograman Python",
+  isOpen: true,
+};
+
+const CLOSED_PROGRAM: PublicProgram = {
+  id: "prog-2",
+  slug: "matlab",
+  tag: "Pelatihan Genap",
+  title: "MatLab",
+  label: "Pelatihan Genap - MatLab",
+  description: "",
+  schedule: "",
+  prerequisites: "",
+  isOpen: false,
+};
 
 describe("OnGoing Component", () => {
   beforeEach(() => {
-    // Mock window.matchMedia
     Object.defineProperty(window, "matchMedia", {
       writable: true,
-      value: vi.fn().mockImplementation((query) => ({
+      value: vi.fn().mockImplementation((query: string) => ({
         matches: false,
         media: query,
         onchange: null,
-        addListener: vi.fn(), // deprecated
-        removeListener: vi.fn(), // deprecated
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
         addEventListener: vi.fn(),
         removeEventListener: vi.fn(),
         dispatchEvent: vi.fn(),
@@ -20,73 +44,84 @@ describe("OnGoing Component", () => {
     });
   });
 
-  it("renders the heading and program cards", () => {
-    render(<OnGoing />);
+  it("renders empty state when no programs exist", () => {
+    render(<OnGoing programs={[]} />);
+
     expect(screen.getByRole("heading", { name: /ON GOING/i })).toBeInTheDocument();
+    expect(screen.getByText(/Belum ada program pelatihan/i)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /selengkapnya/i })).not.toBeInTheDocument();
+    expect(screen.queryByText(/IMAGE PROCESSING/i)).not.toBeInTheDocument();
   });
 
-  it("opens the details modal when clicking 'Selengkapnya'", async () => {
-    render(<OnGoing />);
-    
-    // Get the first "Selengkapnya" button
-    const buttons = screen.getAllByRole("button", { name: /selengkapnya/i });
-    expect(buttons.length).toBeGreaterThan(0);
-    
-    // Click the first one (corresponding to IMAGE PROCESSING)
-    fireEvent.click(buttons[0]);
-    
-    // Modal header or title should be displayed (expecting it to be in a dialog or custom markup)
-    // We will use <h3> or <h2> for modal titles, let's assert with getByRole heading
-    const modalTitle = screen.getByRole("heading", { name: /IMAGE PROCESSING/i, level: 3 });
-    expect(modalTitle).toBeInTheDocument();
-    
-    // Description should be in the document
-    expect(screen.getByText(/Pelatihan komprehensif mengenai teknik pengolahan citra/i)).toBeInTheDocument();
-    
-    // Modal close button should work (querying by aria-label)
-    const closeBtn = screen.getByRole("button", { name: /tutup/i });
-    fireEvent.click(closeBtn);
-    
-    // The modal should be closed
-    expect(screen.queryByText(/Pelatihan komprehensif mengenai teknik pengolahan citra/i)).not.toBeInTheDocument();
+  it("opens the detail modal with description, schedule, prerequisites, open status, and Daftar link to /course/register", () => {
+    render(<OnGoing programs={[OPEN_PROGRAM]} />);
+
+    const button = screen.getByRole("button", { name: /selengkapnya/i });
+    fireEvent.click(button);
+
+    expect(screen.getByRole("heading", { name: /IMAGE PROCESSING/i, level: 3 })).toBeInTheDocument();
+    expect(
+      screen.getByText(/Pelatihan pengolahan citra digital menggunakan OpenCV dan Python\./i),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/6 Sesi \(Setiap Hari Sabtu, 09:00 - 12:00 WIB\)/i)).toBeInTheDocument();
+    expect(screen.getByText(/Dasar Pemrograman Python/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/Pendaftaran Dibuka/i).length).toBeGreaterThan(0);
+
+    const registerLink = screen.getByRole("link", { name: /^Daftar$/i });
+    expect(registerLink).toHaveAttribute("href", "/course/register");
+    expect(screen.queryByText(/\+62 812-3456-7890/)).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /tutup/i }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("shows closed status, disabled button, and clean fallbacks for a closed program with empty optional fields", () => {
+    render(<OnGoing programs={[CLOSED_PROGRAM]} />);
+
+    fireEvent.click(screen.getByRole("button", { name: /selengkapnya/i }));
+
+    expect(screen.getByRole("heading", { name: /MatLab/i, level: 3 })).toBeInTheDocument();
+    expect(screen.getByText(/Deskripsi program belum tersedia/i)).toBeInTheDocument();
+    expect(screen.getByText(/Jadwal belum ditentukan/i)).toBeInTheDocument();
+    expect(screen.getByText(/Tidak ada prasyarat khusus/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/Pendaftaran Ditutup/i).length).toBeGreaterThan(0);
+    expect(screen.queryByRole("link", { name: /^Daftar$/i })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Pendaftaran Ditutup/i })).toBeDisabled();
   });
 
   it("closes the modal when pressing the Escape key", () => {
-    render(<OnGoing />);
-    const buttons = screen.getAllByRole("button", { name: /selengkapnya/i });
-    fireEvent.click(buttons[0]);
+    render(<OnGoing programs={[OPEN_PROGRAM]} />);
 
-    expect(screen.getByRole("heading", { name: /IMAGE PROCESSING/i, level: 3 })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /selengkapnya/i }));
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
 
-    // Press Escape
     fireEvent.keyDown(window, { key: "Escape", code: "Escape" });
-
-    expect(screen.queryByRole("heading", { name: /IMAGE PROCESSING/i, level: 3 })).not.toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
-  it("toggles to syllabus view when clicking the syllabus tab button", () => {
-    render(<OnGoing />);
+  it("renders marquee track when three or more programs are provided and closes on backdrop click", () => {
+    const thirdProgram: PublicProgram = {
+      id: "prog-3",
+      slug: "proteus-2",
+      tag: "Pelatihan Genap",
+      title: "Proteus #2",
+      label: "Pelatihan Genap - Proteus #2",
+      description: "Simulasi sirkuit elektronik dan desain PCB.",
+      schedule: "Minggu, 09:00 - 12:00 WIB",
+      prerequisites: "Dasar Rangkaian Listrik",
+      isOpen: true,
+    };
+
+    render(<OnGoing programs={[OPEN_PROGRAM, CLOSED_PROGRAM, thirdProgram]} />);
+
     const buttons = screen.getAllByRole("button", { name: /selengkapnya/i });
-    fireEvent.click(buttons[0]);
+    expect(buttons).toHaveLength(12);
 
-    // Main layout is shown (e.g. Google Meet / Lab Komputer)
-    expect(screen.getByText(/Google Meet \/ Lab Komputer/i)).toBeInTheDocument();
+    fireEvent.click(buttons[2]);
+    const dialog = screen.getByRole("dialog");
+    expect(screen.getByRole("heading", { name: /Proteus #2/i, level: 3 })).toBeInTheDocument();
 
-    // Click Syllabus tab button
-    const syllabusBtn = screen.getByRole("button", { name: /silabus pelatihan/i });
-    fireEvent.click(syllabusBtn);
-
-    // Header "Silabus" is displayed
-    expect(screen.getByRole("heading", { name: /silabus/i, level: 4 })).toBeInTheDocument();
-    // Meeting item in syllabus is displayed
-    expect(screen.getByText(/Sesi 1: Setup & Intro to Image Processing/i)).toBeInTheDocument();
-
-    // Click Info tab button to switch back
-    const infoBtn = screen.getByRole("button", { name: /informasi pelatihan/i });
-    fireEvent.click(infoBtn);
-
-    // Main layout is back
-    expect(screen.getByText(/Google Meet \/ Lab Komputer/i)).toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: /silabus/i, level: 4 })).not.toBeInTheDocument();
+    fireEvent.click(dialog);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 });
