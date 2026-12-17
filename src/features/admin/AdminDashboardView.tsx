@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import {
   deleteDataByTypeAction,
@@ -213,6 +214,12 @@ export default function AdminDashboardView({ initialParticipants, programLabels 
         <h1 className="font-sans text-2xl font-bold tracking-tight text-white sm:text-3xl">
           Dashboard Admin
         </h1>
+        <Link
+          href="/admin/content"
+          className="inline-flex min-h-11 w-fit items-center rounded-[10px] bg-[#7C3AED] px-5 font-mono text-xs font-bold text-white hover:bg-[#6B21A8]"
+        >
+          Kelola Konten
+        </Link>
 
         <div className="grid grid-cols-3 gap-3">
           <div className="rounded-[10px] border border-white/6 bg-[#110F2E] px-4 py-3">
