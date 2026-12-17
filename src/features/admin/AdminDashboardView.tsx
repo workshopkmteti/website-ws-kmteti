@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import {
   deleteDataByTypeAction,
   markAllPresentAction,
@@ -16,7 +16,13 @@ import {
   isCertificateEligible,
   isValidMaterialFileSize,
 } from "@/features/lms/eligibility";
-import type { DeletableTable } from "@/types/backend";
+import {
+  DELETE_TARGET_LABELS,
+  isBackupDeleteTarget,
+  type AdminBackupLog,
+  type BackupDeleteTarget,
+  type BackupOperationStatus,
+} from "@/features/admin/backup";
 
 export type PaymentStatus = "Menunggu" | "Terkonfirmasi" | "Ditolak";
 type AdminTab = "participants" | "attendance" | "refund" | "materials" | "backup";
@@ -34,20 +40,26 @@ export interface ParticipantRow {
   refundNotified: boolean;
 }
 
-const DELETE_TARGET_MAP: Record<string, DeletableTable> = {
-  "Bukti Pembayaran": "registrations",
-  "Log Absensi": "attendance_records",
-  "Data Peserta": "registrations",
+const BACKUP_STATUS_LABELS: Record<BackupOperationStatus, string> = {
+  legacy: "Log lama",
+  running: "Sedang diproses",
+  succeeded: "Berhasil",
+  failed: "Gagal",
 };
 
-const DELETE_TARGETS = Object.keys(DELETE_TARGET_MAP);
+const backupDateFormat = new Intl.DateTimeFormat("id-ID", {
+  dateStyle: "medium",
+  timeStyle: "short",
+  timeZone: "Asia/Jakarta",
+});
 
 type AdminDashboardViewProps = {
   initialParticipants: ParticipantRow[];
   programLabels: string[];
+  backupLogs?: AdminBackupLog[] | null;
 };
 
-export default function AdminDashboardView({ initialParticipants, programLabels }: AdminDashboardViewProps) {
+export default function AdminDashboardView({ initialParticipants, programLabels, backupLogs = [] }: AdminDashboardViewProps) {
   const [activeTab, setActiveTab] = useState<AdminTab>("participants");
   const [participants, setParticipants] = useState<ParticipantRow[]>(initialParticipants);
   const [rejectingId, setRejectingId] = useState<string | null>(null);
@@ -60,8 +72,10 @@ export default function AdminDashboardView({ initialParticipants, programLabels 
   const [materialFile, setMaterialFile] = useState<File | null>(null);
   const [materialError, setMaterialError] = useState<string | null>(null);
   const [materialMessage, setMaterialMessage] = useState<string | null>(null);
-  const [deleteTarget, setDeleteTarget] = useState<string>(DELETE_TARGETS[0]);
-  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<BackupDeleteTarget>("attendance_records");
+  const [backupPending, setBackupPending] = useState(false);
+  const operationKeys = useRef<Partial<Record<BackupDeleteTarget | "all", string>>>({});
+  const confirmDialog = useRef<HTMLDialogElement>(null);
   const [logs, setLogs] = useState<string[]>([]);
 
   const pendingCount = participants.filter((p) => p.paymentStatus === "Menunggu").length;
@@ -188,24 +202,31 @@ export default function AdminDashboardView({ initialParticipants, programLabels 
     setMaterialFile(null);
   };
 
-  const handleBackup = async () => {
-    const res = await runManualBackupAction(`backup-${Date.now()}`);
-    if (!res.ok) {
-      appendLog(`Backup gagal: ${res.error ?? "error"}`);
-      return;
-    }
-    appendLog("Backup ke Google Sheets & Drive berhasil.");
-  };
+  const runBackupOperation = async (target: BackupDeleteTarget | "all") => {
+    if (backupPending) return;
 
-  const handleConfirmDelete = async () => {
-    const table = DELETE_TARGET_MAP[deleteTarget] ?? "attendance_records";
-    const res = await deleteDataByTypeAction(table, `delete-${table}-${Date.now()}`);
-    setConfirmOpen(false);
-    if (!res.ok) {
-      appendLog(`Hapus gagal: ${res.error ?? "error"}`);
-      return;
+    const key = operationKeys.current[target] ??= crypto.randomUUID();
+    const isBackup = target === "all";
+    const failure = isBackup ? "Backup gagal" : "Hapus gagal";
+    setBackupPending(true);
+    try {
+      const result = isBackup
+        ? await runManualBackupAction(key)
+        : await deleteDataByTypeAction(target, key);
+      if (result.ok) {
+        delete operationKeys.current[target];
+        appendLog(isBackup
+          ? "Backup ke Google Sheets & Drive berhasil."
+          : `Data berhasil dihapus: ${DELETE_TARGET_LABELS[target]}.`);
+      } else {
+        appendLog(result.error ?? failure);
+      }
+    } catch {
+      appendLog(`${failure}. Coba lagi.`);
+    } finally {
+      if (!isBackup) confirmDialog.current?.close();
+      setBackupPending(false);
     }
-    appendLog(`Data berhasil dihapus: ${deleteTarget}.`);
   };
 
   return (
@@ -519,12 +540,13 @@ export default function AdminDashboardView({ initialParticipants, programLabels 
       )}
 
       {activeTab === "backup" && (
-        <div className="flex flex-col gap-5 rounded-[10px] border border-white/6 bg-[#110F2E] p-6">
+        <div aria-busy={backupPending} className="flex flex-col gap-5 rounded-[10px] border border-white/6 bg-[#110F2E] p-6">
           <div className="flex flex-wrap items-center gap-4">
             <button
               type="button"
-              onClick={handleBackup}
-              className="h-11 cursor-pointer rounded-[10px] bg-[#7C3AED] px-5 font-mono text-xs font-bold text-white transition-all hover:bg-[#6B21A8] active:scale-[0.98]"
+              disabled={backupPending}
+              onClick={() => runBackupOperation("all")}
+              className="h-11 cursor-pointer rounded-[10px] bg-[#7C3AED] px-5 font-mono text-xs font-bold text-white transition-all hover:bg-[#6B21A8] active:scale-[0.98] disabled:cursor-wait disabled:opacity-60"
             >
               Backup Manual
             </button>
@@ -532,20 +554,24 @@ export default function AdminDashboardView({ initialParticipants, programLabels 
             <div className="flex flex-wrap items-center gap-2">
               <select
                 aria-label="Pilih data yang dihapus"
+                disabled={backupPending}
                 value={deleteTarget}
-                onChange={(e) => setDeleteTarget(e.target.value)}
-                className="h-11 rounded-[10px] border border-white/10 bg-[#0D0B24] px-3 font-mono text-xs text-white"
+                onChange={(event) => {
+                  const value = event.target.value;
+                  if (isBackupDeleteTarget(value)) setDeleteTarget(value);
+                }}
+                className="h-11 max-w-full rounded-[10px] border border-white/10 bg-[#0D0B24] px-3 font-mono text-xs text-white"
               >
-                {DELETE_TARGETS.map((target) => (
-                  <option key={target} value={target}>
-                    {target}
-                  </option>
+                {Object.entries(DELETE_TARGET_LABELS).map(([target, label]) => (
+                  <option key={target} value={target}>{label}</option>
                 ))}
               </select>
               <button
                 type="button"
-                onClick={() => setConfirmOpen(true)}
-                className="h-11 cursor-pointer rounded-[10px] border border-rose-400/30 bg-rose-500/15 px-5 font-mono text-xs font-bold text-rose-300 transition-all hover:bg-rose-500/25 active:scale-[0.98]"
+                aria-haspopup="dialog"
+                disabled={backupPending}
+                onClick={() => confirmDialog.current?.showModal()}
+                className="h-11 cursor-pointer rounded-[10px] border border-rose-400/30 bg-rose-500/15 px-5 font-mono text-xs font-bold text-rose-300 transition-all hover:bg-rose-500/25 active:scale-[0.98] disabled:cursor-wait disabled:opacity-60"
               >
                 Hapus Data
               </button>
@@ -553,7 +579,7 @@ export default function AdminDashboardView({ initialParticipants, programLabels 
           </div>
 
           {logs.length > 0 && (
-            <ul className="flex flex-col gap-2 font-mono text-xs text-[#9CA3AF]">
+            <ul aria-live="polite" className="flex flex-col gap-2 font-mono text-xs text-[#9CA3AF]">
               {logs.map((entry, idx) => (
                 <li key={idx} className="rounded-lg border border-white/6 bg-[#0D0B24] px-4 py-2">
                   {entry}
@@ -561,40 +587,66 @@ export default function AdminDashboardView({ initialParticipants, programLabels 
               ))}
             </ul>
           )}
-        </div>
-      )}
 
-      {confirmOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="confirm-delete-title"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
-        >
-          <div className="flex w-full max-w-md flex-col gap-4 rounded-[10px] border border-white/10 bg-[#110F2E] p-6">
-            <h2 id="confirm-delete-title" className="font-sans text-lg font-bold text-white">
-              Konfirmasi Hapus
-            </h2>
+          {backupLogs && backupLogs.length > 0 ? (
+            <ul aria-label="Riwayat Backup & Hapus" className="flex flex-col gap-2 font-mono text-xs text-[#9CA3AF]">
+              {backupLogs.map((entry) => (
+                <li key={entry.id} className="flex flex-wrap gap-x-3 gap-y-1 rounded-lg border border-white/6 bg-[#0D0B24] px-4 py-2">
+                  <time dateTime={entry.createdAt}>{backupDateFormat.format(new Date(entry.createdAt))}</time>
+                  <span>{entry.action === "backup" ? "Backup" : "Hapus"}</span>
+                  <span>{isBackupDeleteTarget(entry.target) ? DELETE_TARGET_LABELS[entry.target] : "Semua data"}</span>
+                  <span>{BACKUP_STATUS_LABELS[entry.status]}</span>
+                  {entry.spreadsheetUrl && (
+                    <a href={entry.spreadsheetUrl} target="_blank" rel="noreferrer" className="text-white underline">
+                      Buka spreadsheet
+                    </a>
+                  )}
+                </li>
+              ))}
+            </ul>
+          ) : (
             <p className="font-mono text-xs text-[#9CA3AF]">
-              Hapus {deleteTarget}?
+              {backupLogs ? "Belum ada riwayat backup atau hapus data." : "Riwayat backup dan hapus data gagal dimuat."}
             </p>
-            <div className="flex justify-end gap-3">
-              <button
-                type="button"
-                onClick={() => setConfirmOpen(false)}
-                className="h-10 cursor-pointer rounded-[10px] border border-white/10 px-4 font-mono text-xs text-white"
-              >
-                Batal
-              </button>
-              <button
-                type="button"
-                onClick={handleConfirmDelete}
-                className="h-10 cursor-pointer rounded-[10px] border border-rose-400/30 bg-rose-500/20 px-4 font-mono text-xs font-bold text-rose-200 hover:bg-rose-500/30"
-              >
+          )}
+
+          <dialog
+            ref={confirmDialog}
+            aria-labelledby="confirm-delete-title"
+            aria-describedby="confirm-delete-description"
+            onCancel={(event) => {
+              if (backupPending) event.preventDefault();
+            }}
+            className="fixed inset-0 m-auto w-[calc(100%-2rem)] max-w-md bg-transparent p-0 backdrop:bg-black/70"
+          >
+            <div className="flex w-full flex-col gap-4 rounded-[10px] border border-white/10 bg-[#110F2E] p-6">
+              <h2 id="confirm-delete-title" className="font-sans text-lg font-bold text-white">
                 Konfirmasi Hapus
-              </button>
+              </h2>
+              <p id="confirm-delete-description" className="font-mono text-xs text-[#9CA3AF]">
+                Hapus {DELETE_TARGET_LABELS[deleteTarget]}?
+                {deleteTarget === "registrations" && " Data absensi dan final project terkait juga akan dihapus."}
+              </p>
+              <div className="flex flex-wrap justify-end gap-3">
+                <button
+                  type="button"
+                  disabled={backupPending}
+                  onClick={() => confirmDialog.current?.close()}
+                  className="h-10 cursor-pointer rounded-[10px] border border-white/10 px-4 font-mono text-xs text-white"
+                >
+                  Batal
+                </button>
+                <button
+                  type="button"
+                  disabled={backupPending}
+                  onClick={() => runBackupOperation(deleteTarget)}
+                  className="h-10 cursor-pointer rounded-[10px] border border-rose-400/30 bg-rose-500/20 px-4 font-mono text-xs font-bold text-rose-200 hover:bg-rose-500/30 disabled:cursor-wait disabled:opacity-60"
+                >
+                  Konfirmasi Hapus
+                </button>
+              </div>
             </div>
-          </div>
+          </dialog>
         </div>
       )}
     </section>
