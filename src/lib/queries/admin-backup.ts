@@ -10,6 +10,60 @@ const PAGE_SIZE = 500;
 
 type ProofBucket = (typeof PROOF_BUCKETS)[number];
 export type ProofPaths = Record<ProofBucket, string[]>;
+export type BackupProgramFiles = {
+  programLabel: string;
+  fileIds: string[];
+  proofs: ProofPaths;
+};
+
+const UNGROUPED_PROGRAM_LABEL = "Lainnya";
+
+export function groupBackupFilesByProgram(params: {
+  materials: Record<string, unknown>[];
+  registrations: Record<string, unknown>[];
+  proofs: ProofPaths;
+}): BackupProgramFiles[] {
+  const programs = new Map<string, BackupProgramFiles>();
+  const getGroup = (rawLabel: unknown): BackupProgramFiles => {
+    const programLabel =
+      typeof rawLabel === "string" && rawLabel.trim() ? rawLabel.trim() : UNGROUPED_PROGRAM_LABEL;
+    let group = programs.get(programLabel);
+    if (!group) {
+      group = { programLabel, fileIds: [], proofs: { commitment_proofs: [], refund_proofs: [] } };
+      programs.set(programLabel, group);
+    }
+    return group;
+  };
+
+  for (const material of params.materials) {
+    if (typeof material.drive_file_id === "string" && material.drive_file_id) {
+      getGroup(material.program_title).fileIds.push(material.drive_file_id);
+    }
+  }
+
+  const proofProgramByPath: Record<ProofBucket, Map<string, string>> = {
+    commitment_proofs: new Map(),
+    refund_proofs: new Map(),
+  };
+  for (const registration of params.registrations) {
+    const label = typeof registration.program_title === "string" ? registration.program_title.trim() : "";
+    if (!label) continue;
+    if (typeof registration.proof_path === "string" && registration.proof_path) {
+      proofProgramByPath.commitment_proofs.set(registration.proof_path, label);
+    }
+    if (typeof registration.refund_proof_path === "string" && registration.refund_proof_path) {
+      proofProgramByPath.refund_proofs.set(registration.refund_proof_path, label);
+    }
+  }
+
+  for (const bucket of PROOF_BUCKETS) {
+    for (const path of params.proofs[bucket]) {
+      getGroup(proofProgramByPath[bucket].get(path)).proofs[bucket].push(path);
+    }
+  }
+
+  return Array.from(programs.values());
+}
 
 export function spreadsheetLink(metadata: { spreadsheetUrl?: unknown } | null): string | null {
   const url = metadata?.spreadsheetUrl;
@@ -72,10 +126,16 @@ export async function readBackupData(admin: AdminClient) {
     }));
     return { table, records, values: [headers, ...rows] };
   }));
-  const fileIds = tables.find(({ table }) => table === "materials")?.records
-    .flatMap(({ drive_file_id }) => typeof drive_file_id === "string" && drive_file_id ? [drive_file_id] : []) ?? [];
+  const recordsByTable = Object.fromEntries(tables.map(({ table, records }) => [table, records])) as Record<
+    (typeof BACKUP_TABLES)[number],
+    Record<string, unknown>[]
+  >;
 
-  return { tabs: Object.fromEntries(tables.map(({ table, values }) => [table, values])), fileIds };
+  return {
+    tabs: Object.fromEntries(tables.map(({ table, values }) => [table, values])),
+    materials: recordsByTable.materials,
+    registrations: recordsByTable.registrations,
+  };
 }
 
 async function listProofObjects(admin: AdminClient, bucket: ProofBucket): Promise<string[]> {
