@@ -16,7 +16,12 @@ export default async function AssignmentPage() {
   ]);
 
   return (
-    <DashboardShell activeHref="/assignment" userName={user.name} userRole={user.role} className={ASSIGNMENT_SHELL}>
+    <DashboardShell
+      activeHref="/assignment"
+      userName={user.name}
+      userRole={user.role}
+      className={`${ASSIGNMENT_SHELL} xl:[&_.dashboard-content]:overflow-visible!`}
+    >
       <AssignmentList assignments={assignments.map((assignment) => ({
         id: assignment.id,
         title: assignment.title,
