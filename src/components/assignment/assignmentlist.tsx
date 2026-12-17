@@ -47,7 +47,7 @@ export default function AssignmentList({ assignments }: { assignments: Assignmen
           <Mascot
             pose="happy"
             tilt={19}
-            className="h-14! w-20! shrink-0 overflow-visible xl:absolute xl:-top-[149px] xl:-left-12 xl:h-[375px]! xl:w-[290px]!"
+            className="h-14! w-20! shrink-0 overflow-visible xl:absolute xl:-top-[149px] xl:-left-[68px] xl:h-[375px]! xl:w-[290px]!"
           />
           <h1 className="relative text-center text-2xl leading-tight font-bold uppercase sm:text-4xl lg:text-5xl">
             Your Assignments
