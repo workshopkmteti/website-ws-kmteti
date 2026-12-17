@@ -16,7 +16,7 @@ describe("root SEO metadata", () => {
     vi.stubEnv("NEXT_PUBLIC_APP_URL", "https://workshop.example");
     const { metadata } = await import("@/app/layout");
 
-    expect(metadata.metadataBase?.href).toBe("https://workshop.example/");
+    expect(metadata.metadataBase).toEqual(new URL("https://workshop.example/"));
     expect(metadata.title).toMatchObject({ template: "%s | Workshop KMTETI" });
     expect(metadata.alternates?.canonical).toBe("./");
     expect(metadata.description).toMatch(
@@ -28,14 +28,16 @@ describe("root SEO metadata", () => {
       locale: "id_ID",
       siteName: "Workshop KMTETI",
     });
-    expect(metadata.twitter?.card).toBe("summary_large_image");
+    expect(metadata.twitter).toMatchObject({ card: "summary_large_image" });
   });
 
   it("falls back to the Vercel site URL", async () => {
     vi.stubEnv("NEXT_PUBLIC_APP_URL", "");
     const { metadata } = await import("@/app/layout");
 
-    expect(metadata.metadataBase?.href).toBe("https://website-ws-kmteti.vercel.app/");
+    expect(metadata.metadataBase).toEqual(
+      new URL("https://website-ws-kmteti.vercel.app/"),
+    );
   });
 
   it("publishes the Workshop KMTETI organization", async () => {
