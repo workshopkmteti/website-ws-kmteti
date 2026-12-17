@@ -104,7 +104,7 @@ export async function exportBackupToSheets(params: {
   const auth = getGoogleAuth();
   const drive = google.drive({ version: "v3", auth });
   const sheets = google.sheets({ version: "v4", auth });
-  const root = process.env.GOOGLE_DRIVE_ROOT_FOLDER_ID ?? DRIVE_ROOT_FOLDER;
+  const root = process.env.GOOGLE_BACKUP_ROOT_FOLDER_ID || DRIVE_ROOT_FOLDER;
   const spreadsheetId = await ensureBackupFile(drive, root, `spreadsheet:${params.backupId}`, {
     name: params.title,
     mimeType: SPREADSHEET_MIME_TYPE,
@@ -154,7 +154,7 @@ export async function archiveBinaryFilesInDrive<Bucket extends string>(params: {
   const ensureFolder = (parent: string, name: string) =>
     ensureBackupFile(drive, parent, `folder:${name}`, { name, mimeType: FOLDER_MIME_TYPE });
 
-  const root = process.env.GOOGLE_DRIVE_ROOT_FOLDER_ID ?? DRIVE_ROOT_FOLDER;
+  const root = process.env.GOOGLE_BACKUP_ROOT_FOLDER_ID || DRIVE_ROOT_FOLDER;
   const backups = await ensureFolder(root, "Backups");
   const dateFolder = await ensureFolder(backups, params.date);
   const backupFolder = await ensureFolder(dateFolder, params.backupId);

@@ -17,7 +17,8 @@ beforeEach(() => {
   vi.stubEnv("GOOGLE_CLIENT_ID", "");
   vi.stubEnv("GOOGLE_SERVICE_ACCOUNT_EMAIL", "backup@example.com");
   vi.stubEnv("GOOGLE_PRIVATE_KEY", "mock-key");
-  vi.stubEnv("GOOGLE_DRIVE_ROOT_FOLDER_ID", "drive-root");
+  vi.stubEnv("GOOGLE_DRIVE_ROOT_FOLDER_ID", "materials-root");
+  vi.stubEnv("GOOGLE_BACKUP_ROOT_FOLDER_ID", "restricted-backup-root");
   files.list.mockResolvedValue({ data: { files: [] } });
 });
 afterEach(() => vi.unstubAllEnvs());
@@ -33,6 +34,9 @@ describe("Google backup", () => {
       tabs: { registrations: [["name"], ["=1+1"]], materials: [["id"]] },
     })).resolves.toEqual({ spreadsheetId: "sheet-1", spreadsheetUrl: "https://docs.google.com/spreadsheets/d/sheet-1" });
 
+    expect(files.create).toHaveBeenCalledWith(expect.objectContaining({
+      requestBody: expect.objectContaining({ parents: ["restricted-backup-root"] }),
+    }));
     expect(spreadsheets.batchUpdate).toHaveBeenCalledWith(expect.objectContaining({
       spreadsheetId: "sheet-1",
       requestBody: { requests: expect.arrayContaining([
@@ -76,7 +80,7 @@ describe("Google backup", () => {
       fileId: "material-1", addParents: "materials", removeParents: "current-folder",
     }));
     expect(files.create.mock.calls.map(([request]) => request.requestBody)).toMatchObject([
-      { name: "Backups", parents: ["drive-root"] },
+      { name: "Backups", parents: ["restricted-backup-root"] },
       { name: "2026-12-17", parents: ["backups"] },
       { name: "job-1", parents: ["date"] },
       { name: "materials", parents: ["job"] },
