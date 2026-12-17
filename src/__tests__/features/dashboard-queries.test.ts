@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createSupabaseQueryMock } from "../helpers/supabaseQueryMock";
 import {
   getDashboardData,
@@ -21,9 +21,13 @@ describe("dashboard queries", () => {
     vi.clearAllMocks();
     supabase.reset();
     mockGetUser.mockResolvedValue({ data: { user: { id: "user-1" } }, error: null });
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-05-17T17:00:00.000Z"));
   });
 
-  it("aggregates stats from approved registrations", async () => {
+  afterEach(() => vi.useRealTimers());
+
+  it("aggregates approved registrations, counts Jakarta week assignments and counts sessions independently of the panel limit", async () => {
     supabase.setTable("registrations", [
       {
         id: "r1",
@@ -35,26 +39,81 @@ describe("dashboard queries", () => {
           { present: true },
           { present: false },
         ],
-        final_projects: [{ id: "f1" }],
       },
       {
         id: "r2",
         program_title: "Proteus #2",
         attendance_records: [{ present: false }, { present: false }, { present: false }],
-        final_projects: [],
       },
     ]);
     supabase.setTable("programs", [{ tag: "Pelatihan Genap", title: "MatLab" }]);
+    supabase.setCount("assignments", 12);
+    supabase.setCount("assignment_submissions", 3);
+    supabase.setCount("session_schedules", 9);
 
     const data = await getDashboardData();
 
-    expect(data.stats.map((card) => card.value)).toEqual(["2", "4 / 12", "1 / 2", "1"]);
+    expect(data.stats.map((card) => card.value)).toEqual(["2", "3 / 12", "9", "33%"]);
     expect(data.openProgramTag).toBe("Pelatihan Genap");
+    expect(supabase.callsFor("registrations", "eq").map((call) => call.args)).toEqual([
+      ["user_id", "user-1"],
+      ["payment_status", "approved"],
+    ]);
+    expect(supabase.callsFor("assignments", "in")[0].args).toEqual([
+      "program_title", ["MatLab", "Proteus #2"],
+    ]);
+    expect(supabase.callsFor("assignment_submissions", "in").map((call) => call.args)).toEqual([
+      ["registration_id", ["r1", "r2"]],
+      ["assignments.program_title", ["MatLab", "Proteus #2"]],
+    ]);
+    expect(supabase.callsFor("assignments", "gte")[0].args).toEqual([
+      "due_at", "2026-05-17T17:00:00.000Z",
+    ]);
+    expect(supabase.callsFor("assignments", "lt")[0].args).toEqual([
+      "due_at", "2026-05-24T17:00:00.000Z",
+    ]);
+    expect(supabase.callsFor("assignment_submissions", "gte")[0].args).toEqual([
+      "assignments.due_at", "2026-05-17T17:00:00.000Z",
+    ]);
+    expect(supabase.callsFor("assignment_submissions", "lt")[0].args).toEqual([
+      "assignments.due_at", "2026-05-24T17:00:00.000Z",
+    ]);
+    expect(supabase.callsFor("session_schedules", "in").map((call) => call.args)).toEqual([
+      ["program_title", ["MatLab", "Proteus #2"]],
+      ["program_title", ["MatLab", "Proteus #2"]],
+    ]);
+    expect(supabase.callsFor("session_schedules", "gte").map((call) => call.args)).toEqual([
+      ["session_date", "2026-05-18"],
+      ["session_date", "2026-05-18"],
+    ]);
+    expect(supabase.callsFor("session_schedules", "lt")[0].args).toEqual([
+      "session_date", "2026-05-25",
+    ]);
+    expect(supabase.callsFor("session_schedules", "limit").map((call) => call.args)).toEqual([[5]]);
+  });
+
+  it("keeps Sunday evening Jakarta deadlines in the current week until local midnight", async () => {
+    vi.setSystemTime(new Date("2026-05-17T16:59:59.999Z"));
+    supabase.setTable("registrations", [
+      { id: "r1", program_title: "MatLab", attendance_records: null },
+    ]);
+
+    await getDashboardData();
+
+    expect(supabase.callsFor("assignments", "gte")[0].args).toEqual([
+      "due_at", "2026-05-10T17:00:00.000Z",
+    ]);
+    expect(supabase.callsFor("assignments", "lt")[0].args).toEqual([
+      "due_at", "2026-05-17T17:00:00.000Z",
+    ]);
+    expect(supabase.callsFor("session_schedules", "lt")[0].args).toEqual([
+      "session_date", "2026-05-24",
+    ]);
   });
 
   it("filters schedule to the participant's approved programs and maps rows", async () => {
     supabase.setTable("registrations", [
-      { id: "r1", program_title: "MatLab", attendance_records: [], final_projects: [] },
+      { id: "r1", program_title: "MatLab", attendance_records: [] },
     ]);
     supabase.setTable("session_schedules", [
       {
@@ -101,7 +160,10 @@ describe("dashboard queries", () => {
 
     const data = await getDashboardData();
 
-    expect(data.stats.map((card) => card.value)).toEqual(["0", "0 / 0", "0 / 0", "0"]);
+    expect(data.stats.map((card) => card.value)).toEqual(["0", "0 / 0", "0", "0%"]);
     expect(data.schedule).toEqual([]);
+    expect(supabase.callsFor("assignments", "select")).toEqual([]);
+    expect(supabase.callsFor("assignment_submissions", "select")).toEqual([]);
+    expect(supabase.callsFor("session_schedules", "select")).toEqual([]);
   });
 });
