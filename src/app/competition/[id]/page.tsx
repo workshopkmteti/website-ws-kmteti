@@ -6,6 +6,8 @@ import Mascot from "@/components/Mascot";
 import { guidebookPreviewUrl, timeRemaining } from "@/features/competition/summary";
 import { getCompetitionDetail } from "@/lib/queries/competitions";
 
+export const dynamic = "force-dynamic";
+
 const SURFACE_CLASS =
   "rounded-[20px] border-2 border-[#c6c6c6] bg-gradient-to-b from-[#16012b] to-[#262a50] shadow-[0_4px_10px_0_rgba(0,0,0,0.25)]";
 

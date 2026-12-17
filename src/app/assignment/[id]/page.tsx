@@ -8,6 +8,8 @@ import { getParticipantAssignment } from "@/lib/queries/assignments";
 import { getCurrentUserSummary } from "@/lib/queries/lms";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
+export const dynamic = "force-dynamic";
+
 function DownloadIcon() {
   return (
     <svg
