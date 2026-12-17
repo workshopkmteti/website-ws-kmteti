@@ -52,13 +52,12 @@ describe("RegisterForm Component", () => {
   });
 
   it("announces an empty search result without moving focus from the search field", () => {
-    const { rerender } = render(
+    render(
       <RegisterForm initialCourses={["Pelatihan Genap - STM32"]} initialQuery="STM" />,
     );
     const search = screen.getByRole("searchbox", { name: /Cari program/i });
     search.focus();
     fireEvent.change(search, { target: { value: "Tidak ada" } });
-    rerender(<RegisterForm initialCourses={["Pelatihan Genap - STM32"]} initialQuery="STM" />);
 
     expect(screen.getByRole("status")).toHaveTextContent("Program tidak ditemukan.");
     expect(search).toHaveFocus();

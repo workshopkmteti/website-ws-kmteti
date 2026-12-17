@@ -21,7 +21,7 @@ export default async function CourseRegisterPage({ searchParams }: CourseRegiste
 
   return (
     <DashboardShell activeHref="/course/register" userName={user.name} userRole={user.role}>
-      <div className="w-full pt-3 pb-5 lg:pt-20 lg:pb-32">
+      <div className="mx-auto w-full pt-3 pb-5 lg:w-[calc(100%-5rem)] lg:pt-20 lg:pb-32 xl:w-[calc(100%-6rem)]">
         <Suspense fallback={<CourseLoading />}>
           <RegisterForm initialCourses={courses} initialQuery={initialQuery} />
         </Suspense>
