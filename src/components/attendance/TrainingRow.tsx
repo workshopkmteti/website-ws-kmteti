@@ -1,5 +1,7 @@
+import Link from "next/link";
 import AttendanceDot from "./AttendanceDot";
 
+import { TOTAL_SESSIONS } from "@/features/lms/eligibility";
 import type { Training } from "@/types/attendance";
 
 type TrainingRowProps = {
@@ -19,7 +21,7 @@ export default function TrainingRow({
     (item) => item === "absent"
   ).length;
 
-  const total = training.attendance.length;
+  const total = TOTAL_SESSIONS;
 
   const percentage = Math.round((present / total) * 100);
 
@@ -53,7 +55,7 @@ export default function TrainingRow({
       </div>
 
       <div className="flex w-[430px] justify-between">
-        {[1, 2, 3, 4, 5, 6, 7].map((number, i) => (
+        {Array.from({ length: TOTAL_SESSIONS }, (_, i) => i + 1).map((number, i) => (
           <div
             key={number}
             className="flex flex-col items-center gap-1"
@@ -82,10 +84,14 @@ export default function TrainingRow({
       </div>
 
     <div className="ml-3">
-      <button
+      <Link
+        href="/materials"
         className="
           h-[42px]
           w-[110px]
+          inline-flex
+          items-center
+          justify-center
           rounded-lg
           border
           border-[#8FA7D8]
@@ -104,7 +110,7 @@ export default function TrainingRow({
         }}
       >
         Presensi
-      </button>
+      </Link>
     </div>
     </div>
   );
