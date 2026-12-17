@@ -1,25 +1,3 @@
-export const DUMMY_USER = {
-  name: "JOHN DOE",
-  initials: "J",
-  fullName: "JOHN DOE",
-  email: "johndoe@gmail.com",
-  phone: "+62 0812-3456-7890",
-  university: "Universitas Gadjah Mada",
-  major: "Teknik Elektro",
-  batch: "2024",
-  password: "**************",
-  badges: [
-    {
-      label: "Active Participant",
-      color: "emerald",
-    },
-    {
-      label: "Great Competitor",
-      color: "purple",
-    },
-  ],
-};
-
 export const PERSONAL_FIELDS = [
   {
     id: "fullName",
@@ -53,6 +31,12 @@ export const ACADEMIC_FIELDS = [
     label: "Jurusan",
     type: "text",
     key: "major",
+  },
+  {
+    id: "nim",
+    label: "NIM",
+    type: "text",
+    key: "nim",
   },
   {
     id: "batch",
