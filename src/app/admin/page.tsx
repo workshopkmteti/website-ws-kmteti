@@ -1,18 +1,19 @@
 import DashboardShell from "@/components/DashboardShell";
 import AdminDashboardView from "@/features/admin/AdminDashboardView";
-import { getAdminParticipantsData, getCurrentUserSummary } from "@/lib/queries/lms";
+import { getAdminParticipantsData, getAdminProgramLabels, getCurrentUserSummary } from "@/lib/queries/lms";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminPage() {
-  const [user, participants] = await Promise.all([
+  const [user, participants, programLabels] = await Promise.all([
     getCurrentUserSummary(),
     getAdminParticipantsData(),
+    getAdminProgramLabels(),
   ]);
 
   return (
     <DashboardShell activeHref="/admin" userName={user.name} userRole={user.role}>
-      <AdminDashboardView initialParticipants={participants} />
+      <AdminDashboardView initialParticipants={participants} programLabels={programLabels} />
     </DashboardShell>
   );
 }

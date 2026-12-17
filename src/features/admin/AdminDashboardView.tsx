@@ -3,8 +3,10 @@
 import { useState, type FormEvent } from "react";
 import {
   deleteDataByTypeAction,
+  markAllPresentAction,
   recordAttendanceAction,
   runManualBackupAction,
+  sendRefundAndCertificateAction,
   uploadMaterialAction,
   verifyPaymentAction,
 } from "@/actions/admin";
@@ -16,7 +18,7 @@ import {
 import type { DeletableTable } from "@/types/backend";
 
 export type PaymentStatus = "Menunggu" | "Terkonfirmasi" | "Ditolak";
-type AdminTab = "participants" | "attendance" | "materials" | "backup";
+type AdminTab = "participants" | "attendance" | "refund" | "materials" | "backup";
 
 export interface ParticipantRow {
   id: string;
@@ -26,28 +28,10 @@ export interface ParticipantRow {
   paymentStatus: PaymentStatus;
   sessions: boolean[];
   finalProjectSubmitted: boolean;
+  proofUrl: string | null;
+  rejectionReason: string | null;
+  refundNotified: boolean;
 }
-
-const INITIAL_PARTICIPANTS: ParticipantRow[] = [
-  {
-    id: "p1",
-    name: "Alya Putri",
-    email: "alya@mail.ugm.ac.id",
-    program: "IMAGE PROCESSING",
-    paymentStatus: "Menunggu",
-    sessions: [true, true, true, true, false, true],
-    finalProjectSubmitted: true,
-  },
-  {
-    id: "p2",
-    name: "Rafi Pratama",
-    email: "rafi@mail.ugm.ac.id",
-    program: "MatLab",
-    paymentStatus: "Terkonfirmasi",
-    sessions: [true, false, true, false, false, true],
-    finalProjectSubmitted: true,
-  },
-];
 
 const DELETE_TARGET_MAP: Record<string, DeletableTable> = {
   "Bukti Pembayaran": "registrations",
@@ -58,16 +42,18 @@ const DELETE_TARGET_MAP: Record<string, DeletableTable> = {
 const DELETE_TARGETS = Object.keys(DELETE_TARGET_MAP);
 
 type AdminDashboardViewProps = {
-  initialParticipants?: ParticipantRow[];
+  initialParticipants: ParticipantRow[];
+  programLabels: string[];
 };
 
-export default function AdminDashboardView({ initialParticipants }: AdminDashboardViewProps) {
+export default function AdminDashboardView({ initialParticipants, programLabels }: AdminDashboardViewProps) {
   const [activeTab, setActiveTab] = useState<AdminTab>("participants");
-  const [participants, setParticipants] = useState<ParticipantRow[]>(
-    initialParticipants && initialParticipants.length > 0
-      ? initialParticipants
-      : INITIAL_PARTICIPANTS,
-  );
+  const [participants, setParticipants] = useState<ParticipantRow[]>(initialParticipants);
+  const [rejectingId, setRejectingId] = useState<string | null>(null);
+  const [rejectionReason, setRejectionReason] = useState("");
+  const [materialProgram, setMaterialProgram] = useState(programLabels[0] ?? "");
+  const [materialSession, setMaterialSession] = useState(1);
+  const [refundFiles, setRefundFiles] = useState<Record<string, File | undefined>>({});
   const [materialTitle, setMaterialTitle] = useState("");
   const [meetUrl, setMeetUrl] = useState("");
   const [materialFile, setMaterialFile] = useState<File | null>(null);
@@ -86,17 +72,61 @@ export default function AdminDashboardView({ initialParticipants }: AdminDashboa
     setLogs((prev) => [entry, ...prev]);
   };
 
-  const updatePaymentStatus = async (id: string, status: PaymentStatus) => {
+  const updatePaymentStatus = async (id: string, status: PaymentStatus, reason?: string) => {
     const apiStatus = status === "Terkonfirmasi" ? "approved" : "rejected";
-    const res = await verifyPaymentAction(id, apiStatus);
+    const res = await verifyPaymentAction(id, apiStatus, reason);
     if (!res.ok) {
       appendLog(`Gagal mengubah status ${id}: ${res.error ?? "error"}`);
       return;
     }
     setParticipants((prev) =>
-      prev.map((p) => (p.id === id ? { ...p, paymentStatus: status } : p)),
+      prev.map((p) =>
+        p.id === id
+          ? { ...p, paymentStatus: status, rejectionReason: status === "Ditolak" ? (reason ?? null) : null }
+          : p,
+      ),
     );
-    appendLog(`${id} → ${status}`);
+    const emailStatus = res.data?.emailStatus ?? "skipped";
+    appendLog(`${id} → ${status} (email: ${emailStatus})`);
+  };
+
+  const submitRejection = async (id: string) => {
+    if (!rejectionReason.trim()) {
+      appendLog("Alasan penolakan wajib diisi.");
+      return;
+    }
+    await updatePaymentStatus(id, "Ditolak", rejectionReason.trim());
+    setRejectingId(null);
+    setRejectionReason("");
+  };
+
+  const markAllPresent = async (id: string) => {
+    const res = await markAllPresentAction(id);
+    if (!res.ok) {
+      appendLog(`Gagal menandai hadir semua ${id}: ${res.error ?? "error"}`);
+      return;
+    }
+    setParticipants((prev) =>
+      prev.map((p) => (p.id === id ? { ...p, sessions: p.sessions.map(() => true) } : p)),
+    );
+  };
+
+  const sendRefund = async (id: string) => {
+    const proof = refundFiles[id];
+    if (!proof) {
+      appendLog("Pilih bukti pengembalian terlebih dahulu.");
+      return;
+    }
+    const formData = new FormData();
+    formData.append("registrationId", id);
+    formData.append("proof", proof);
+    const res = await sendRefundAndCertificateAction(formData);
+    if (!res.ok) {
+      appendLog(`Gagal kirim refund ${id}: ${res.error ?? "error"}`);
+      return;
+    }
+    setParticipants((prev) => prev.map((p) => (p.id === id ? { ...p, refundNotified: true } : p)));
+    appendLog(`Refund dan notifikasi sertifikat terkirim: ${id}`);
   };
 
   const toggleSession = async (id: string, sessionIndex: number) => {
@@ -137,21 +167,16 @@ export default function AdminDashboardView({ initialParticipants }: AdminDashboa
 
   const handleMaterialSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!materialTitle.trim() || !meetUrl.trim()) {
-      setMaterialError("Judul dan link Meet wajib diisi.");
+    const formData = new FormData();
+    formData.append("title", materialTitle.trim());
+    formData.append("meetUrl", meetUrl.trim());
+    formData.append("programTitle", materialProgram);
+    formData.append("sessionNumber", String(materialSession));
+    if (materialFile) formData.append("file", materialFile);
+    const res = await uploadMaterialAction(formData);
+    if (!res.ok) {
+      setMaterialError(res.error ?? "Gagal menyimpan materi.");
       return;
-    }
-
-    if (materialFile) {
-      const formData = new FormData();
-      formData.append("title", materialTitle.trim());
-      formData.append("meetUrl", meetUrl.trim());
-      formData.append("file", materialFile);
-      const res = await uploadMaterialAction(formData);
-      if (!res.ok) {
-        setMaterialError(res.error ?? "Gagal mengunggah materi.");
-        return;
-      }
     }
 
     setMaterialError(null);
@@ -210,6 +235,7 @@ export default function AdminDashboardView({ initialParticipants }: AdminDashboa
           [
             { id: "participants", label: "Peserta & Pembayaran" },
             { id: "attendance", label: "Absensi (6 Sesi)" },
+            { id: "refund", label: "Refund & Sertifikat" },
             { id: "materials", label: "Materi & Meet" },
             { id: "backup", label: "Backup & Hapus" },
           ] as const
@@ -238,6 +264,7 @@ export default function AdminDashboardView({ initialParticipants }: AdminDashboa
               <tr className="border-b border-white/10 text-[#9CA3AF]">
                 <th className="py-3 pr-4">Peserta</th>
                 <th className="py-3 pr-4">Program</th>
+                <th className="py-3 pr-4">Bukti</th>
                 <th className="py-3 pr-4">Status</th>
                 <th className="py-3">Aksi</th>
               </tr>
@@ -250,7 +277,26 @@ export default function AdminDashboardView({ initialParticipants }: AdminDashboa
                     <div className="text-[#9CA3AF]">{p.email}</div>
                   </td>
                   <td className="py-3 pr-4 text-[#C4B5FD]">{p.program}</td>
-                  <td className="py-3 pr-4">{p.paymentStatus}</td>
+                  <td className="py-3 pr-4">
+                    {p.proofUrl ? (
+                      <a
+                        href={p.proofUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-[#C4B5FD] underline"
+                      >
+                        Lihat bukti
+                      </a>
+                    ) : (
+                      "-"
+                    )}
+                  </td>
+                  <td className="py-3 pr-4">
+                    {p.paymentStatus}
+                    {p.rejectionReason && (
+                      <div className="text-rose-300">Alasan: {p.rejectionReason}</div>
+                    )}
+                  </td>
                   <td className="flex flex-wrap gap-2 py-3">
                     <button
                       type="button"
@@ -261,11 +307,28 @@ export default function AdminDashboardView({ initialParticipants }: AdminDashboa
                     </button>
                     <button
                       type="button"
-                      onClick={() => updatePaymentStatus(p.id, "Ditolak")}
+                      onClick={() => setRejectingId(p.id)}
                       className="cursor-pointer rounded-lg border border-rose-400/30 bg-rose-500/15 px-3 py-1.5 text-rose-300 transition-all hover:bg-rose-500/25 active:scale-[0.98]"
                     >
                       Tolak
                     </button>
+                    {rejectingId === p.id && (
+                      <div className="flex w-full flex-col gap-2">
+                        <textarea
+                          aria-label={`Alasan penolakan ${p.name}`}
+                          value={rejectionReason}
+                          onChange={(e) => setRejectionReason(e.target.value)}
+                          className="rounded-lg border border-white/10 bg-[#0D0B24] p-2 text-white"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => submitRejection(p.id)}
+                          className="w-fit cursor-pointer rounded-lg border border-rose-400/30 bg-rose-500/20 px-3 py-1.5 text-rose-200"
+                        >
+                          Kirim Penolakan
+                        </button>
+                      </div>
+                    )}
                   </td>
                 </tr>
               ))}
@@ -286,6 +349,7 @@ export default function AdminDashboardView({ initialParticipants }: AdminDashboa
                   </th>
                 ))}
                 <th className="py-3 pl-4">Sertifikat</th>
+                <th className="py-3 pl-4">Aksi</th>
               </tr>
             </thead>
             <tbody>
@@ -316,6 +380,15 @@ export default function AdminDashboardView({ initialParticipants }: AdminDashboa
                     <td className="py-3 pl-4">
                       {eligible ? "Layak" : `Absen ${absences}/6`}
                     </td>
+                    <td className="py-3 pl-4">
+                      <button
+                        type="button"
+                        onClick={() => markAllPresent(p.id)}
+                        className="cursor-pointer rounded-lg border border-[#10b981]/40 bg-[#10b981]/15 px-3 py-1.5 text-[#10b981]"
+                      >
+                        Hadir semua
+                      </button>
+                    </td>
                   </tr>
                 );
               })}
@@ -324,11 +397,74 @@ export default function AdminDashboardView({ initialParticipants }: AdminDashboa
         </div>
       )}
 
+      {activeTab === "refund" && (
+        <div className="flex flex-col gap-3 rounded-[10px] border border-white/6 bg-[#110F2E] p-5">
+          {participants
+            .filter((p) =>
+              isCertificateEligible(p.finalProjectSubmitted, p.sessions.filter((present) => !present).length),
+            )
+            .map((p) => (
+              <div key={p.id} className="flex flex-wrap items-center gap-3 border-b border-white/6 py-3 font-mono text-xs">
+                <span className="min-w-40 font-sans text-sm font-semibold text-white">{p.name}</span>
+                <span className="text-[#C4B5FD]">{p.program}</span>
+                {p.refundNotified ? (
+                  <span className="text-[#10b981]">Terkirim</span>
+                ) : (
+                  <>
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      aria-label={`Bukti pengembalian ${p.name}`}
+                      onChange={(e) => setRefundFiles((prev) => ({ ...prev, [p.id]: e.target.files?.[0] }))}
+                      className="text-xs text-white"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => sendRefund(p.id)}
+                      className="cursor-pointer rounded-lg bg-[#7C3AED] px-3 py-1.5 font-bold text-white"
+                    >
+                      Kirim Refund &amp; Sertifikat
+                    </button>
+                  </>
+                )}
+              </div>
+            ))}
+        </div>
+      )}
+
       {activeTab === "materials" && (
         <form
           onSubmit={handleMaterialSubmit}
           className="flex max-w-xl flex-col gap-4 rounded-[10px] border border-white/6 bg-[#110F2E] p-6"
         >
+          <label className="flex flex-col gap-2 font-mono text-xs text-[#9CA3AF]">
+            Program
+            <select
+              value={materialProgram}
+              onChange={(e) => setMaterialProgram(e.target.value)}
+              className="h-11 rounded-[10px] border border-white/10 bg-[#0D0B24] px-3 text-sm text-white"
+            >
+              {programLabels.map((label) => (
+                <option key={label} value={label}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="flex flex-col gap-2 font-mono text-xs text-[#9CA3AF]">
+            Sesi
+            <select
+              value={materialSession}
+              onChange={(e) => setMaterialSession(Number(e.target.value))}
+              className="h-11 rounded-[10px] border border-white/10 bg-[#0D0B24] px-3 text-sm text-white"
+            >
+              {Array.from({ length: TOTAL_SESSIONS }, (_, i) => (
+                <option key={i} value={i + 1}>
+                  Sesi {i + 1}
+                </option>
+              ))}
+            </select>
+          </label>
           <label className="flex flex-col gap-2 font-mono text-xs text-[#9CA3AF]">
             Judul Materi
             <input

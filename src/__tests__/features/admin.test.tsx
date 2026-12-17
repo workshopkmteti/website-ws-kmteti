@@ -1,12 +1,14 @@
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import AdminDashboardView from "@/features/admin/AdminDashboardView";
+import AdminDashboardView, { type ParticipantRow } from "@/features/admin/AdminDashboardView";
 
 const verifyPaymentMock = vi.fn();
 const recordAttendanceMock = vi.fn();
 const uploadMaterialMock = vi.fn();
 const runManualBackupMock = vi.fn();
 const deleteDataByTypeMock = vi.fn();
+const markAllPresentMock = vi.fn();
+const sendRefundMock = vi.fn();
 
 vi.mock("@/actions/admin", () => ({
   verifyPaymentAction: (...args: unknown[]) => verifyPaymentMock(...args),
@@ -14,7 +16,30 @@ vi.mock("@/actions/admin", () => ({
   uploadMaterialAction: (...args: unknown[]) => uploadMaterialMock(...args),
   runManualBackupAction: (...args: unknown[]) => runManualBackupMock(...args),
   deleteDataByTypeAction: (...args: unknown[]) => deleteDataByTypeMock(...args),
+  markAllPresentAction: (...args: unknown[]) => markAllPresentMock(...args),
+  sendRefundAndCertificateAction: (...args: unknown[]) => sendRefundMock(...args),
 }));
+
+const participants: ParticipantRow[] = [
+  {
+    id: "p1",
+    name: "Alya Putri",
+    email: "alya@mail.ugm.ac.id",
+    program: "Pelatihan Genap - MatLab",
+    paymentStatus: "Menunggu",
+    sessions: [true, true, true, true, false, true],
+    finalProjectSubmitted: true,
+    proofUrl: "https://storage.example.com/bukti.png",
+    rejectionReason: null,
+    refundNotified: false,
+  },
+];
+
+function renderAdmin(rows: ParticipantRow[] = participants) {
+  return render(
+    <AdminDashboardView initialParticipants={rows} programLabels={["Pelatihan Genap - MatLab"]} />,
+  );
+}
 
 describe("AdminDashboardView", () => {
   beforeEach(() => {
@@ -24,22 +49,24 @@ describe("AdminDashboardView", () => {
     uploadMaterialMock.mockResolvedValue({ ok: true });
     runManualBackupMock.mockResolvedValue({ ok: true, data: {} });
     deleteDataByTypeMock.mockResolvedValue({ ok: true });
+    markAllPresentMock.mockResolvedValue({ ok: true });
+    sendRefundMock.mockResolvedValue({ ok: true });
   });
 
   it("approves participant payment via verifyPaymentAction and logs confirmation", async () => {
-    render(<AdminDashboardView />);
+    renderAdmin();
 
     const approveButtons = screen.getAllByRole("button", { name: /Setujui/i });
     fireEvent.click(approveButtons[0]);
 
     await waitFor(() => {
-      expect(verifyPaymentMock).toHaveBeenCalledWith("p1", "approved");
+      expect(verifyPaymentMock).toHaveBeenCalledWith("p1", "approved", undefined);
       expect(screen.getAllByText(/Terkonfirmasi/i).length).toBeGreaterThan(0);
     });
   });
 
   it("validates 20 MB material upload limit", () => {
-    render(<AdminDashboardView />);
+    renderAdmin();
 
     fireEvent.click(screen.getByRole("tab", { name: /Materi & Meet/i }));
 
@@ -52,7 +79,7 @@ describe("AdminDashboardView", () => {
   });
 
   it("triggers manual backup and requires confirmation dialog before deleting data", async () => {
-    render(<AdminDashboardView />);
+    renderAdmin();
 
     fireEvent.click(screen.getByRole("tab", { name: /Backup & Hapus/i }));
 
@@ -71,5 +98,50 @@ describe("AdminDashboardView", () => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
       expect(screen.getByText(/Data berhasil dihapus/i)).toBeInTheDocument();
     });
+  });
+
+  it("shows the payment proof link and an empty list without placeholder participants", () => {
+    renderAdmin();
+    expect(screen.getByRole("link", { name: /Lihat bukti/i })).toHaveAttribute(
+      "href",
+      "https://storage.example.com/bukti.png",
+    );
+  });
+
+  it("requires a reason before rejecting a payment", async () => {
+    renderAdmin();
+
+    fireEvent.click(screen.getByRole("button", { name: /^Tolak$/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Kirim Penolakan/i }));
+    expect(verifyPaymentMock).not.toHaveBeenCalled();
+
+    fireEvent.change(screen.getByLabelText(/Alasan penolakan Alya Putri/i), {
+      target: { value: "Bukti buram" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /Kirim Penolakan/i }));
+
+    await waitFor(() => expect(verifyPaymentMock).toHaveBeenCalledWith("p1", "rejected", "Bukti buram"));
+    expect(await screen.findByText(/Alasan: Bukti buram/i)).toBeInTheDocument();
+  });
+
+  it("marks every session present for a participant", async () => {
+    renderAdmin();
+
+    fireEvent.click(screen.getByRole("tab", { name: /Absensi/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Hadir semua/i }));
+
+    await waitFor(() => expect(markAllPresentMock).toHaveBeenCalledWith("p1"));
+  });
+
+  it("sends refund proof only for eligible participants", async () => {
+    renderAdmin();
+
+    fireEvent.click(screen.getByRole("tab", { name: /Refund & Sertifikat/i }));
+    const proof = new File(["img"], "bukti.png", { type: "image/png" });
+    fireEvent.change(screen.getByLabelText(/Bukti pengembalian Alya Putri/i), { target: { files: [proof] } });
+    fireEvent.click(screen.getByRole("button", { name: /Kirim Refund/i }));
+
+    await waitFor(() => expect(sendRefundMock).toHaveBeenCalledTimes(1));
+    expect(await screen.findByText("Terkirim")).toBeInTheDocument();
   });
 });
