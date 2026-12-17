@@ -19,6 +19,7 @@ vi.mock("@/lib/supabase/server", () => ({
     },
   })),
   createSupabaseAdminClient: vi.fn(() => ({
+    rpc: vi.fn(async () => ({ data: true, error: null })),
     storage: {
       from: () => ({
         remove: mockRemove,

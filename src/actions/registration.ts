@@ -1,6 +1,7 @@
 "use server";
 
 import { createSupabaseAdminClient, createSupabaseServerClient } from "@/lib/supabase/server";
+import { RATE_LIMIT_ERROR_MESSAGE, checkRateLimit } from "@/lib/rateLimit";
 import { programLabel } from "@/features/programs/label";
 import { hasMatchingImageSignature } from "@/utils/imageSignature";
 import type { ActionResult } from "@/types/backend";
@@ -82,6 +83,16 @@ export async function submitRegistrationAction(
 
   if (authError || !user) {
     return { ok: false, error: "Unauthorized" };
+  }
+
+  const allowed = await checkRateLimit({
+    action: "registration",
+    max: 10,
+    windowSeconds: 3600,
+    userId: user.id,
+  });
+  if (!allowed) {
+    return { ok: false, error: RATE_LIMIT_ERROR_MESSAGE };
   }
 
   const { data: openPrograms, error: programsError } = await supabase

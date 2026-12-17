@@ -1,6 +1,7 @@
 "use server";
 
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { RATE_LIMIT_ERROR_MESSAGE, checkRateLimit } from "@/lib/rateLimit";
 import type { ActionResult } from "@/types/backend";
 import { MIN_PASSWORD_LENGTH } from "@/utils/validation";
 
@@ -12,6 +13,16 @@ export async function loginAction(formData: FormData): Promise<ActionResult> {
 
   if (!email || !password) {
     return { ok: false, error: "Email dan password wajib diisi." };
+  }
+
+  const allowed = await checkRateLimit({
+    action: "login",
+    max: 10,
+    windowSeconds: 60,
+    email,
+  });
+  if (!allowed) {
+    return { ok: false, error: RATE_LIMIT_ERROR_MESSAGE };
   }
 
   const supabase = await createSupabaseServerClient();
@@ -39,6 +50,15 @@ export async function registerAction(formData: FormData): Promise<ActionResult> 
 
   if (password !== confirmPassword) {
     return { ok: false, error: "Data pendaftaran tidak valid atau password tidak cocok." };
+  }
+
+  const allowed = await checkRateLimit({
+    action: "register",
+    max: 5,
+    windowSeconds: 3600,
+  });
+  if (!allowed) {
+    return { ok: false, error: RATE_LIMIT_ERROR_MESSAGE };
   }
 
   const supabase = await createSupabaseServerClient();
@@ -69,6 +89,25 @@ export async function requestPasswordResetAction(
     return { ok: false, error: "Origin aplikasi tidak valid." };
   }
 
+  const [emailAllowed, ipAllowed] = await Promise.all([
+    checkRateLimit({
+      action: "password_reset_email",
+      max: 3,
+      windowSeconds: 3600,
+      email: trimmedEmail,
+      includeIp: false,
+    }),
+    checkRateLimit({
+      action: "password_reset_ip",
+      max: 10,
+      windowSeconds: 3600,
+      includeIp: true,
+    }),
+  ]);
+  if (!emailAllowed || !ipAllowed) {
+    return { ok: false, error: RATE_LIMIT_ERROR_MESSAGE };
+  }
+
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.auth.resetPasswordForEmail(trimmedEmail, {
     redirectTo: `${baseOrigin}/auth/callback?next=/auth/reset-password`,
@@ -84,6 +123,16 @@ export async function requestPasswordResetAction(
 export async function verifyOtpAction(email: string, token: string): Promise<ActionResult> {
   if (!email || !token) {
     return { ok: false, error: "Email dan kode OTP wajib diisi." };
+  }
+
+  const allowed = await checkRateLimit({
+    action: "verify_otp",
+    max: 10,
+    windowSeconds: 600,
+    email,
+  });
+  if (!allowed) {
+    return { ok: false, error: RATE_LIMIT_ERROR_MESSAGE };
   }
 
   const supabase = await createSupabaseServerClient();
@@ -103,6 +152,16 @@ export async function verifyOtpAction(email: string, token: string): Promise<Act
 export async function resendOtpAction(email: string): Promise<ActionResult> {
   if (!email) {
     return { ok: false, error: "Email tidak ditemukan." };
+  }
+
+  const allowed = await checkRateLimit({
+    action: "resend_otp",
+    max: 5,
+    windowSeconds: 3600,
+    email,
+  });
+  if (!allowed) {
+    return { ok: false, error: RATE_LIMIT_ERROR_MESSAGE };
   }
 
   const supabase = await createSupabaseServerClient();
