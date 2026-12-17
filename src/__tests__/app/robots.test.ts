@@ -36,17 +36,29 @@ describe("crawler directives", () => {
     expect(loadRobots).toBeDefined();
     const { default: robots } = await loadRobots();
 
-    expect(robots()).toEqual({
-      rules: {
-        userAgent: "*",
-        allow: "/",
-        disallow: expect.arrayContaining([
-          "/api",
-          ...privatePageSegments.map((segment) => `/${segment}`),
-        ]),
-      },
+    const result = robots();
+    const disallowed = expect.arrayContaining([
+      "/api",
+      ...privatePageSegments.map((segment) => `/${segment}`),
+    ]);
+
+    expect(result).toEqual({
+      rules: expect.arrayContaining([
+        { userAgent: "*", allow: "/", disallow: disallowed },
+        { userAgent: "GPTBot", allow: "/", disallow: disallowed },
+        { userAgent: "OAI-SearchBot", allow: "/", disallow: disallowed },
+        { userAgent: "ChatGPT-User", allow: "/", disallow: disallowed },
+        { userAgent: "ClaudeBot", allow: "/", disallow: disallowed },
+        { userAgent: "Claude-SearchBot", allow: "/", disallow: disallowed },
+        { userAgent: "PerplexityBot", allow: "/", disallow: disallowed },
+        { userAgent: "Google-Extended", allow: "/", disallow: disallowed },
+        { userAgent: "Applebot-Extended", allow: "/", disallow: disallowed },
+      ]),
       sitemap: "https://workshop.example/sitemap.xml",
     });
+    const rules = Array.isArray(result.rules) ? result.rules : [result.rules];
+    expect(rules).toHaveLength(9);
+    expect(rules.map((rule) => rule.userAgent)).not.toContain("CCBot");
   });
 
   it.each(privatePageSegments)("sets noindex and nofollow on /%s pages", async (segment) => {
