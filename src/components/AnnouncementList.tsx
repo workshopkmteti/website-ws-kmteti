@@ -10,11 +10,12 @@ type AnnouncementListProps = {
   items: Announcement[];
   showAllHref: string;
   title: string;
+  emptyMessage?: string;
 };
 
 function AnnouncementItem({ item }: { item: Announcement }) {
   return (
-    <li className="announcement-item">
+    <li id={item.id} className="announcement-item">
       <div className="announcement-icon-box" aria-hidden="true">
         <Image src={item.iconSrc} alt="" className="announcement-icon-img" width={24} height={24} />
       </div>
@@ -26,7 +27,7 @@ function AnnouncementItem({ item }: { item: Announcement }) {
         <p className="announcement-text">{item.body}</p>
       </div>
       <Link
-        href={`/pengumuman/${item.id}`}
+        href={`/pengumuman#${item.id}`}
         className="schedule-arrow-btn"
         aria-label={`Baca selengkapnya: ${item.title}`}
       >
@@ -36,7 +37,12 @@ function AnnouncementItem({ item }: { item: Announcement }) {
   );
 }
 
-export default function AnnouncementList({ items, showAllHref, title }: AnnouncementListProps) {
+export default function AnnouncementList({
+  items,
+  showAllHref,
+  title,
+  emptyMessage = "Belum ada pengumuman.",
+}: AnnouncementListProps) {
   return (
     <section className="panel-card" aria-labelledby="announcement-heading">
       <div className="panel-header">
@@ -44,6 +50,7 @@ export default function AnnouncementList({ items, showAllHref, title }: Announce
         <Link href={showAllHref} className="panel-show-all-btn">Tampilkan Semua</Link>
       </div>
       <ul className="announcement-list" role="list">
+        {items.length === 0 && <li className="announcement-text">{emptyMessage}</li>}
         {items.map((item) => (
           <AnnouncementItem key={item.id} item={item} />
         ))}

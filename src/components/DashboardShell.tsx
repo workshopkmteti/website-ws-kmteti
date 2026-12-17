@@ -8,6 +8,7 @@ type DashboardShellProps = {
   activeHref: string;
   userName?: string;
   userRole?: string;
+  notificationCount?: number;
   children: ReactNode;
 };
 
@@ -15,6 +16,7 @@ export default function DashboardShell({
   activeHref,
   userName = "John Doe",
   userRole = "Peserta",
+  notificationCount = 0,
   children,
 }: DashboardShellProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -37,7 +39,7 @@ export default function DashboardShell({
       />
       <div className="dashboard-main">
         <Topbar
-          notificationCount={3}
+          notificationCount={notificationCount}
           onMenuClick={() => setSidebarOpen(true)}
           variant={activeHref === "/dashboard" ? "search" : "workshop"}
         />
