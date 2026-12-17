@@ -74,10 +74,10 @@ begin
 
   if p_action = 'delete' and p_target <> 'payment_proofs' then
     case p_target
-      when 'attendance_records' then delete from public.attendance_records;
-      when 'final_projects' then delete from public.final_projects;
-      when 'materials' then delete from public.materials;
-      when 'registrations' then delete from public.registrations;
+      when 'attendance_records' then delete from public.attendance_records where true;
+      when 'final_projects' then delete from public.final_projects where true;
+      when 'materials' then delete from public.materials where true;
+      when 'registrations' then delete from public.registrations where true;
     end case;
 
     update public.admin_logs
