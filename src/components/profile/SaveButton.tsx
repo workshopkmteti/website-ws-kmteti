@@ -11,7 +11,7 @@ export default function SaveButton({
         <button
             type="button"
             onClick={onClick}
-            className={`${lmsButton} min-h-11 w-full max-w-68 rounded-xl border-[#46558f]/40 text-lg font-bold @md:min-h-13 @md:text-[1.65rem]`}
+            className={`${lmsButton} min-h-11 w-full max-w-68 rounded-xl border-transparent text-lg font-bold @md:min-h-13 @md:text-[1.65rem]`}
         >
             SAVE
         </button>

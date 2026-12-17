@@ -18,5 +18,5 @@ export default function AttendanceDot({
   const label =
     status === "present" ? "Hadir" : status === "absent" ? "Tidak hadir" : "Belum dicatat";
 
-  return <Image src={img} alt={label} width={74} height={74} className="-m-1.5 size-12 object-contain @xl:-m-2 @xl:size-14" />;
+  return <Image src={img} alt={label} width={74} height={74} className="-m-1.5 size-12 object-contain @xl:-m-2 @xl:size-16" />;
 }

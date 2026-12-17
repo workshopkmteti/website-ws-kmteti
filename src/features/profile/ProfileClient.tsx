@@ -69,7 +69,7 @@ export default function ProfileClient({ initialProfile }: ProfileClientProps) {
 
   return (
     <DashboardShell activeHref="/profile" userName={form.fullName} userRole={initialProfile.role}>
-      <div className="@container mx-auto w-full max-w-4xl rounded-[clamp(1.5rem,3vw,2.5rem)] bg-radial-[ellipse_at_10%_0%] from-[#3626a7] via-[#360568] to-[#1e0339]">
+      <div className="@container mx-auto w-full max-w-4xl rounded-[clamp(1.5rem,3vw,2.5rem)] bg-radial-[ellipse_120%_70%_at_10%_0%] from-[#3626a7] via-[#360568] to-[#1e0339]">
         <div className="flex flex-col gap-5 px-3 py-6 @md:gap-7 @md:px-7 @md:py-10 @3xl:px-14 @3xl:py-14">
           <ProfileHeader
             user={{
