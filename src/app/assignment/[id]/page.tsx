@@ -5,7 +5,6 @@ import { useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import DashboardShell from "@/components/DashboardShell";
 import Background from "@/components/Background";
-import Logo from "@/components/LogoUpright";
 import { dummyAssignments } from "@/data/assignment";
 import Mascot from "@/components/Mascot";
 

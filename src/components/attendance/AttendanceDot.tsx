@@ -1,5 +1,3 @@
-import Image from "next/image";
-
 import type { AttendanceStatus } from "@/types/attendance";
 
 type AttendanceDotProps = {
