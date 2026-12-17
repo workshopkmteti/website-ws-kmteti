@@ -4,9 +4,7 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import DashboardShell from "@/components/DashboardShell";
-import Background from "@/components/Background";
 import Mascot from "@/components/Mascot";
-import Logo from "@/components/LogoUpright";
 
 import AssignmentToolbar, {
   type SortOption,
