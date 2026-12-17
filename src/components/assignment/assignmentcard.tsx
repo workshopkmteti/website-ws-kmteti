@@ -1,9 +1,15 @@
+import Link from "next/link";
+import { formatAssignmentDate } from "@/features/assignments/display";
 
-import type { Assignment, AssignmentStatus } from "@/data/assignment";
+export type AssignmentStatus = "Not Started" | "In Progress" | "Submitted";
 
-type AssignmentCardProps = {
-  assignment: Assignment;
-  onClick?: (assignment: Assignment) => void;
+export type AssignmentListItem = {
+  id: string;
+  title: string;
+  course: string;
+  dueAt: string;
+  createdAt: string;
+  status: AssignmentStatus;
 };
 
 const statusStyles: Record<AssignmentStatus, string> = {
@@ -51,17 +57,10 @@ function ArrowIcon() {
   );
 }
 
-export default function AssignmentCard({
-  assignment,
-  onClick,
-}: AssignmentCardProps) {
+export default function AssignmentCard({ assignment }: { assignment: AssignmentListItem }) {
   return (
     <article
-      className="relative flex min-h-[124px] w-full items-center justify-between gap-5 rounded-[35px] border-2 px-5 py-3 text-white sm:min-h-[124px] sm:px-[43px] sm:py-3"
-      style={{
-        background:
-          "linear-gradient(110deg, #17022C 0%, #2A3559 100%) padding-box, linear-gradient(110deg, #C6C6C6 0%, #5E3786 100%) border-box",
-      }}
+      className="relative flex min-h-[124px] w-full items-center justify-between gap-5 rounded-[35px] border-2 px-5 py-3 text-white [background:linear-gradient(110deg,#17022C_0%,#2A3559_100%)_padding-box,linear-gradient(110deg,#C6C6C6_0%,#5E3786_100%)_border-box] sm:min-h-[124px] sm:px-[43px] sm:py-3"
     >
       {/* Assignment information */}
       <div className="min-w-0 flex-1">
@@ -75,7 +74,7 @@ export default function AssignmentCard({
 
         <div className="mt-1 flex items-center gap-[5px] text-[16px] font-normal leading-[1.2] tracking-normal sm:text-[22px]">
           <ClockIcon />
-          <p className="min-w-0">{`Due: ${assignment.dueDate}`}</p>
+          <p className="min-w-0">{`Due: ${formatAssignmentDate(assignment.dueAt)}`}</p>
         </div>
       </div>
 
@@ -87,14 +86,13 @@ export default function AssignmentCard({
           {assignment.status}
         </span>
 
-        <button
-          type="button"
+        <Link
+          href={`/assignment/${assignment.id}`}
           aria-label={`View details for ${assignment.title}`}
-          onClick={() => onClick?.(assignment)}
           className="flex h-[32px] w-[64px] items-center justify-center rounded-full border border-[#C6C6C6]/80 bg-[#17022C]/50 transition hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-300 sm:h-[36px] sm:w-[96px]"
         >
           <ArrowIcon />
-        </button>
+        </Link>
       </div>
     </article>
   );

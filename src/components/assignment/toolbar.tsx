@@ -2,23 +2,17 @@
 "use client";
 
 import { useState } from "react";
+import type { AssignmentStatus } from "./assignmentcard";
 
 export type SortOption =
   | "due-soonest"
   | "due-latest"
   | "recently-added";
 
-export type FilterOption =
-  | "all"
-  | "not-started"
-  | "in-progress"
-  | "submitted"
-  | "pelatihan-ganjil"
-  | "pelatihan-genap"
-  | "bootcamp"
-  | "teti-programming-week";
+export type FilterOption = "all" | `status:${AssignmentStatus}` | `course:${string}`;
 
 type AssignmentToolbarProps = {
+  courses: string[];
   sortBy: SortOption;
   onSortChange: (value: SortOption) => void;
   filterBy: FilterOption;
@@ -33,26 +27,13 @@ const sortOptions: { label: string; value: SortOption }[] = [
   { label: "Recently Added", value: "recently-added" },
 ];
 
-const statusOptions: { label: string; value: FilterOption }[] = [
-  { label: "Not Started", value: "not-started" },
-  { label: "In Progress", value: "in-progress" },
-  { label: "Submitted", value: "submitted" },
-];
+const statusOptions: AssignmentStatus[] = ["Not Started", "In Progress", "Submitted"];
 
-const courseOptions: { label: string; value: FilterOption }[] = [
-  { label: "Pelatihan Ganjil", value: "pelatihan-ganjil" },
-  { label: "Pelatihan Genap", value: "pelatihan-genap" },
-  { label: "Bootcamp", value: "bootcamp" },
-  { label: "TETI Programming Week", value: "teti-programming-week" },
-];
+const controlBackground =
+  "[background:linear-gradient(#17022C,#17022C)_padding-box,linear-gradient(110deg,#C6C6C6,#5E3786)_border-box]";
 
 const controlClass =
-  "flex h-[46px] w-full items-center justify-between rounded-2xl border border-transparent px-4 text-left text-sm text-white/90 shadow-[0_4px_10px_rgba(0,0,0,0.25)] backdrop-blur-xl transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-300";
-
-const controlStyle = {
-  background:
-    "linear-gradient(#17022C, #17022C) padding-box, linear-gradient(110deg, #C6C6C6, #5E3786) border-box",
-};
+  `flex h-[46px] w-full items-center justify-between rounded-2xl border border-transparent px-4 text-left text-sm text-white/90 shadow-[0_4px_10px_rgba(0,0,0,0.25)] backdrop-blur-xl transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-300 ${controlBackground}`;
 
 const menuClass =
   "absolute left-0 top-full z-50 mt-2 w-full min-w-[220px] overflow-hidden rounded-2xl border border-white/20 bg-[#17022C] p-2 shadow-[0_4px_10px_rgba(0,0,0,0.25)]";
@@ -132,6 +113,7 @@ function SearchIcon() {
 }
 
 export default function AssignmentToolbar({
+  courses,
   sortBy,
   onSortChange,
   filterBy,
@@ -150,12 +132,9 @@ export default function AssignmentToolbar({
     sortOptions.find((option) => option.value === sortBy)?.label ??
     "Due Soonest";
 
-  const selectedFilter =
-    filterBy === "all"
-      ? null
-      : [...statusOptions, ...courseOptions].find(
-          (option) => option.value === filterBy,
-        );
+  const selectedFilter = filterBy === "all" ? null : filterBy.slice(filterBy.indexOf(":") + 1);
+  const statusFilters = statusOptions.map((label) => ({ label, value: `status:${label}` as const }));
+  const courseFilters = courses.map((label) => ({ label, value: `course:${label}` as const }));
 
   function closeFilter() {
     setFilterOpen(false);
@@ -176,7 +155,6 @@ export default function AssignmentToolbar({
           aria-expanded={sortOpen}
           aria-haspopup="listbox"
           className={controlClass}
-          style={controlStyle}
           onClick={() => {
             setSortOpen((open) => !open);
             closeFilter();
@@ -230,7 +208,6 @@ export default function AssignmentToolbar({
           aria-expanded={filterOpen}
           aria-haspopup="menu"
           className={controlClass}
-          style={controlStyle}
           onClick={() => {
             setFilterOpen((open) => !open);
             setFilterLevel("root");
@@ -239,7 +216,7 @@ export default function AssignmentToolbar({
         >
           <span className="flex min-w-0 items-center gap-2">
             {selectedFilter ? (
-              <span className="truncate">{selectedFilter.label}</span>
+              <span className="truncate">{selectedFilter}</span>
             ) : (
               <>
                 <span>Filter</span>
@@ -300,7 +277,7 @@ export default function AssignmentToolbar({
                   Back
                 </button>
 
-                {statusOptions.map((option) => (
+                {statusFilters.map((option) => (
                   <button
                     key={option.value}
                     type="button"
@@ -330,7 +307,7 @@ export default function AssignmentToolbar({
                   Back
                 </button>
 
-                {courseOptions.map((option) => (
+                {courseFilters.map((option) => (
                   <button
                     key={option.value}
                     type="button"
@@ -367,10 +344,9 @@ export default function AssignmentToolbar({
           placeholder="Search Assignments"
           value={searchQuery}
           onChange={(event) => onSearchChange(event.target.value)}
-          className={`h-[46px] w-full rounded-2xl border border-transparent pr-4 text-sm text-white/90 shadow-[0_4px_10px_rgba(0,0,0,0.25)] backdrop-blur-xl outline-none transition placeholder:text-white/55 focus-visible:ring-2 focus-visible:ring-purple-300 ${
+          className={`h-[46px] w-full rounded-2xl border border-transparent pr-4 text-sm text-white/90 shadow-[0_4px_10px_rgba(0,0,0,0.25)] backdrop-blur-xl outline-none transition placeholder:text-white/55 focus-visible:ring-2 focus-visible:ring-purple-300 ${controlBackground} ${
             searchQuery ? "pl-4" : "pl-11"
           }`}
-          style={controlStyle}
         />
       </label>
     </div>
