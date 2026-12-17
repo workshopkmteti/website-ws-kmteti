@@ -70,20 +70,21 @@ describe("toAnnouncement", () => {
 });
 
 describe("buildStatCards", () => {
-  it("summarises enrolment, attendance, final project and certificate eligibility", () => {
+  it("shows enrolment, weekly assignments, upcoming classes and rounded attendance progress", () => {
     const cards = buildStatCards({
       activeTrainings: 2,
-      sessionsAttended: 9,
+      sessionsAttended: 7,
       sessionsTotal: 12,
-      finalProjectsSubmitted: 1,
-      certificatesEligible: 1,
+      weeklySubmissions: 2,
+      weeklyAssignments: 5,
+      upcomingClasses: 8,
     });
 
     expect(cards.map((card) => [card.label, card.value, card.sub])).toEqual([
       ["Pelatihan", "2", "Aktif"],
-      ["Kehadiran", "9 / 12", "Sesi hadir"],
-      ["Final Project", "1 / 2", "Terkirim"],
-      ["Sertifikat", "1", "Memenuhi syarat"],
+      ["Completed Tasks", "2 / 5", "Minggu ini"],
+      ["Kelas Mendatang", "8", "Dalam 7 hari"],
+      ["Progress", "58%", "Pelatihan"],
     ]);
   });
 
@@ -92,10 +93,11 @@ describe("buildStatCards", () => {
       activeTrainings: 0,
       sessionsAttended: 0,
       sessionsTotal: 0,
-      finalProjectsSubmitted: 0,
-      certificatesEligible: 0,
+      weeklySubmissions: 0,
+      weeklyAssignments: 0,
+      upcomingClasses: 0,
     });
 
-    expect(cards.map((card) => card.value)).toEqual(["0", "0 / 0", "0 / 0", "0"]);
+    expect(cards.map((card) => card.value)).toEqual(["0", "0 / 0", "0", "0%"]);
   });
 });

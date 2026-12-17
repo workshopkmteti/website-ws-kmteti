@@ -21,8 +21,9 @@ export type StatSummary = {
   activeTrainings: number;
   sessionsAttended: number;
   sessionsTotal: number;
-  finalProjectsSubmitted: number;
-  certificatesEligible: number;
+  weeklySubmissions: number;
+  weeklyAssignments: number;
+  upcomingClasses: number;
 };
 
 export function getGreetingByHour(hour: number): string {
@@ -65,30 +66,34 @@ export function toAnnouncement(row: AnnouncementRow): Announcement {
 }
 
 export function buildStatCards(summary: StatSummary): StatCard[] {
+  const attendanceProgress = summary.sessionsTotal
+    ? Math.round((summary.sessionsAttended / summary.sessionsTotal) * 100)
+    : 0;
+
   return [
     {
-      iconSrc: "/pelatihanicon.svg",
+      iconSrc: "/Book.svg",
       label: "Pelatihan",
       value: String(summary.activeTrainings),
       sub: "Aktif",
     },
     {
-      iconSrc: "/jadwalicon.svg",
-      label: "Kehadiran",
-      value: `${summary.sessionsAttended} / ${summary.sessionsTotal}`,
-      sub: "Sesi hadir",
+      iconSrc: "/penugasanicon.svg",
+      label: "Completed Tasks",
+      value: `${summary.weeklySubmissions} / ${summary.weeklyAssignments}`,
+      sub: "Minggu ini",
     },
     {
-      iconSrc: "/penugasanicon.svg",
-      label: "Final Project",
-      value: `${summary.finalProjectsSubmitted} / ${summary.activeTrainings}`,
-      sub: "Terkirim",
+      iconSrc: "/jadwalicon.svg",
+      label: "Kelas Mendatang",
+      value: String(summary.upcomingClasses),
+      sub: "Dalam 7 hari",
     },
     {
       iconSrc: "/materiicon.svg",
-      label: "Sertifikat",
-      value: String(summary.certificatesEligible),
-      sub: "Memenuhi syarat",
+      label: "Progress",
+      value: `${attendanceProgress}%`,
+      sub: "Pelatihan",
     },
   ];
 }
