@@ -10,61 +10,16 @@ export interface TrainingMaterial {
   session: number;
   title: string;
   date: string;
-  meetUrl: string;
-  driveUrl: string;
+  meetUrl: string | null;
+  driveUrl: string | null;
   fileSizeLabel: string;
 }
 
-const INITIAL_MATERIALS: TrainingMaterial[] = [
-  {
-    id: "img-1",
-    program: "IMAGE PROCESSING",
-    session: 1,
-    title: "Sesi 1: Setup & Intro to Image Processing",
-    date: "Sabtu, 09:00 - 12:00 WIB",
-    meetUrl: "https://meet.google.com/abc-defg-hij",
-    driveUrl: "https://drive.google.com/drive/folders/image-processing-s1",
-    fileSizeLabel: "4.2 MB",
-  },
-  {
-    id: "img-2",
-    program: "IMAGE PROCESSING",
-    session: 2,
-    title: "Sesi 2: Color Models, Resizing & Geometric Transforms",
-    date: "Sabtu, 09:00 - 12:00 WIB",
-    meetUrl: "https://meet.google.com/abc-defg-hij",
-    driveUrl: "https://drive.google.com/drive/folders/image-processing-s2",
-    fileSizeLabel: "6.8 MB",
-  },
-  {
-    id: "matlab-1",
-    program: "MatLab",
-    session: 1,
-    title: "Sesi 1: Introduction to Matlab and Syntax",
-    date: "Sabtu, 13:00 - 16:00 WIB",
-    meetUrl: "https://meet.google.com/klm-nopq-rst",
-    driveUrl: "https://drive.google.com/drive/folders/matlab-s1",
-    fileSizeLabel: "3.5 MB",
-  },
-  {
-    id: "proteus-1",
-    program: "Proteus #2",
-    session: 1,
-    title: "Sesi 1: Skematik Rangkaian & Simulasi Digital",
-    date: "Minggu, 09:00 - 12:00 WIB",
-    meetUrl: "https://meet.google.com/uvw-xyza-bcd",
-    driveUrl: "https://drive.google.com/drive/folders/proteus-s1",
-    fileSizeLabel: "8.1 MB",
-  },
-];
-
 type MaterialsViewProps = {
-  initialMaterials?: TrainingMaterial[];
+  initialMaterials: TrainingMaterial[];
 };
 
-export default function MaterialsView({ initialMaterials }: MaterialsViewProps) {
-  const sourceMaterials =
-    initialMaterials && initialMaterials.length > 0 ? initialMaterials : INITIAL_MATERIALS;
+export default function MaterialsView({ initialMaterials: sourceMaterials }: MaterialsViewProps) {
   const programs = useMemo(
     () => ["All", ...new Set(sourceMaterials.map((m) => m.program))],
     [sourceMaterials],
@@ -97,6 +52,12 @@ export default function MaterialsView({ initialMaterials }: MaterialsViewProps) 
         </select>
       </header>
 
+      {sourceMaterials.length === 0 && (
+        <p className="font-[family-name:var(--font-quicksand)] text-sm font-medium text-[#e6edf4]/75">
+          Belum ada materi. Materi muncul setelah pembayaran Anda disetujui dan admin mengunggahnya.
+        </p>
+      )}
+
       <div className="grid gap-5 md:grid-cols-2">
         <AnimatePresence mode="popLayout" initial={false}>
           {visibleMaterials.map((item, idx) => (
@@ -128,6 +89,7 @@ export default function MaterialsView({ initialMaterials }: MaterialsViewProps) 
               </div>
 
               <div className="flex flex-wrap gap-3">
+                {item.meetUrl && (
                 <a
                   href={item.meetUrl}
                   target="_blank"
@@ -137,6 +99,8 @@ export default function MaterialsView({ initialMaterials }: MaterialsViewProps) 
                   <Video className="size-4 shrink-0" aria-hidden="true" />
                   Gabung Google Meet
                 </a>
+                )}
+                {item.driveUrl && (
                 <a
                   href={item.driveUrl}
                   target="_blank"
@@ -146,6 +110,7 @@ export default function MaterialsView({ initialMaterials }: MaterialsViewProps) 
                   <FileText className="size-4 shrink-0" aria-hidden="true" />
                   Buka Materi
                 </a>
+                )}
               </div>
             </motion.article>
           ))}

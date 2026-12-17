@@ -118,8 +118,8 @@ export async function getMaterialsData(): Promise<TrainingMaterial[]> {
       session: Number(row.session_number),
       title: String(row.title),
       date: `Sesi ${row.session_number}`,
-      meetUrl: String(row.meet_url || "https://meet.google.com"),
-      driveUrl: String(row.drive_url || "https://drive.google.com"),
+      meetUrl: row.meet_url ? String(row.meet_url) : null,
+      driveUrl: row.drive_url ? String(row.drive_url) : null,
       fileSizeLabel: formatMb(Number(row.file_size_bytes ?? 0)),
     }));
   } catch {
