@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createSupabaseQueryMock } from "../helpers/supabaseQueryMock";
 import {
   getDashboardData,
   getLatestAnnouncements,
@@ -6,39 +7,24 @@ import {
 } from "@/lib/queries/dashboard";
 
 const mockGetUser = vi.fn();
-const tableResults = new Map<string, unknown>();
-const recordedCalls: Array<{ table: string; method: string; args: unknown[] }> = [];
-
-function queryFor(table: string) {
-  const query: Record<string, unknown> = {};
-  for (const method of ["select", "eq", "in", "gte", "order", "limit"]) {
-    query[method] = (...args: unknown[]) => {
-      recordedCalls.push({ table, method, args });
-      return query;
-    };
-  }
-  query.then = (resolve: (value: unknown) => unknown) =>
-    resolve({ data: tableResults.get(table) ?? [], error: null });
-  return query;
-}
+const supabase = createSupabaseQueryMock();
 
 vi.mock("@/lib/supabase/server", () => ({
   createSupabaseServerClient: vi.fn(async () => ({
     auth: { getUser: mockGetUser },
-    from: (table: string) => queryFor(table),
+    from: supabase.from,
   })),
 }));
 
 describe("dashboard queries", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    tableResults.clear();
-    recordedCalls.length = 0;
+    supabase.reset();
     mockGetUser.mockResolvedValue({ data: { user: { id: "user-1" } }, error: null });
   });
 
   it("aggregates stats from approved registrations", async () => {
-    tableResults.set("registrations", [
+    supabase.setTable("registrations", [
       {
         id: "r1",
         program_title: "MatLab",
@@ -52,7 +38,7 @@ describe("dashboard queries", () => {
         final_projects: [],
       },
     ]);
-    tableResults.set("programs", [{ tag: "Pelatihan Genap", title: "MatLab" }]);
+    supabase.setTable("programs", [{ tag: "Pelatihan Genap", title: "MatLab" }]);
 
     const data = await getDashboardData();
 
@@ -61,10 +47,10 @@ describe("dashboard queries", () => {
   });
 
   it("filters schedule to the participant's approved programs and maps rows", async () => {
-    tableResults.set("registrations", [
+    supabase.setTable("registrations", [
       { id: "r1", program_title: "MatLab", attendance_records: [], final_projects: [] },
     ]);
-    tableResults.set("session_schedules", [
+    supabase.setTable("session_schedules", [
       {
         id: "s1",
         program_title: "MatLab",
@@ -80,24 +66,20 @@ describe("dashboard queries", () => {
 
     expect(schedule).toHaveLength(1);
     expect(schedule[0]).toMatchObject({ id: "s1", date: 20, mode: "Online" });
-    expect(
-      recordedCalls.some(
-        (call) =>
-          call.table === "session_schedules" &&
-          call.method === "in" &&
-          JSON.stringify(call.args) === JSON.stringify(["program_title", ["MatLab"]]),
-      ),
-    ).toBe(true);
+    expect(supabase.callsFor("session_schedules", "in")[0].args).toEqual([
+      "program_title",
+      ["MatLab"],
+    ]);
   });
 
   it("returns no schedule when the participant has no approved registration", async () => {
-    tableResults.set("registrations", []);
+    supabase.setTable("registrations", []);
 
     expect(await getUpcomingSchedule()).toEqual([]);
   });
 
   it("maps announcements newest first", async () => {
-    tableResults.set("announcements", [
+    supabase.setTable("announcements", [
       { id: "a1", title: "Halo", body: "Isi", created_at: "2026-05-06T03:00:00.000Z" },
     ]);
 
