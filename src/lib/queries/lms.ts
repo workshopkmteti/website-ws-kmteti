@@ -1,5 +1,6 @@
 import { createSupabaseAdminClient, createSupabaseServerClient } from "@/lib/supabase/server";
 import type { TrainingMaterial } from "@/features/lms/MaterialsView";
+import { programLabel } from "@/features/programs/label";
 import type { ParticipantRow, PaymentStatus } from "@/features/admin/AdminDashboardView";
 
 const STATUS_MAP: Record<string, PaymentStatus> = {
@@ -78,7 +79,7 @@ export async function getOpenProgramsData(): Promise<string[]> {
       .order("created_at", { ascending: true });
 
     if (!data?.length) return [];
-    return data.map((p) => `${p.tag} - ${p.title}`);
+    return data.map(programLabel);
   } catch {
     return [];
   }
