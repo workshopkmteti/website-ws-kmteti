@@ -1,6 +1,9 @@
 import { render, screen, fireEvent } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import TeamMatchPage from "@/app/team-match/page";
+
+type MockProps = { children?: ReactNode } & Record<string, unknown>;
 
 vi.mock("framer-motion", async () => {
   const actual = await vi.importActual<typeof import("framer-motion")>("framer-motion");
@@ -8,11 +11,11 @@ vi.mock("framer-motion", async () => {
     ...actual,
     motion: {
       ...actual.motion,
-      ellipse: ({ children, ...props }: any) => <ellipse {...props}>{children}</ellipse>,
-      circle: ({ children, ...props }: any) => <circle {...props}>{children}</circle>,
-      div: ({ children, ...props }: any) => <div {...props}>{children}</div>,
+      ellipse: ({ children, ...props }: MockProps) => <ellipse {...props}>{children}</ellipse>,
+      circle: ({ children, ...props }: MockProps) => <circle {...props}>{children}</circle>,
+      div: ({ children, ...props }: MockProps) => <div {...props}>{children}</div>,
     },
-    AnimatePresence: ({ children }: any) => <>{children}</>,
+    AnimatePresence: ({ children }: MockProps) => <>{children}</>,
   };
 });
 
