@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { isCertificateEligible } from "@/features/lms/eligibility";
+import { countAbsences, isCertificateEligible } from "@/features/lms/eligibility";
 
 function escapeXml(value: string): string {
   return value
@@ -50,9 +50,7 @@ export async function GET(request: Request) {
     .select("present")
     .eq("registration_id", reg.id);
 
-  const absences = Array.isArray(attendance)
-    ? attendance.filter((r) => r.present === false).length
-    : 0;
+  const absences = countAbsences(attendance);
 
   if (!isCertificateEligible(Boolean(project), absences)) {
     return NextResponse.json(

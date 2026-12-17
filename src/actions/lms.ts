@@ -1,7 +1,7 @@
 "use server";
 
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { isCertificateEligible, isValidFinalProjectUrl } from "@/features/lms/eligibility";
+import { countAbsences, isCertificateEligible, isValidFinalProjectUrl } from "@/features/lms/eligibility";
 import type { ActionResult } from "@/types/backend";
 
 export async function submitFinalProjectAction(
@@ -58,9 +58,7 @@ export async function getCertificateEligibilityAction(
     .select("present")
     .eq("registration_id", registrationId);
 
-  const absences = Array.isArray(records)
-    ? records.filter((r) => r.present === false).length
-    : 0;
+  const absences = countAbsences(records);
   const finalProjectSubmitted = Boolean(project);
 
   return {

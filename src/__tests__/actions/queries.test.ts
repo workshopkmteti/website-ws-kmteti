@@ -97,7 +97,7 @@ describe("Supabase Server Queries", () => {
       registrationId: "reg-1",
       programTitle: "MatLab",
       submittedUrl: "https://github.com/kmteti/matlab",
-      absences: 1,
+      absences: 4,
     });
   });
 
