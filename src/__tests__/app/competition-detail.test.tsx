@@ -1,44 +1,64 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import CompetitionDetailPage from "@/app/competition/[id]/page";
+import { getCompetitionDetail } from "@/lib/queries/competitions";
+import type { CompetitionDetail } from "@/features/competition/summary";
 
-const renderDetail = async (id: string) =>
-  render(await CompetitionDetailPage({ params: Promise.resolve({ id }) }));
+vi.mock("@/lib/queries/competitions", () => ({ getCompetitionDetail: vi.fn() }));
+
+const competition: CompetitionDetail = {
+  slug: "robotics",
+  title: "Robotics Challenge",
+  event: "TETI Week",
+  dueAt: "2026-12-20T22:00:00+07:00",
+  status: "Registered",
+  about: "Build an autonomous robot.",
+  guidebookUrl: "https://drive.google.com/file/d/123/view?usp=sharing",
+};
+
+const detail = (id: string) => CompetitionDetailPage({ params: Promise.resolve({ id }) });
 
 describe("CompetitionDetailPage", () => {
-  it("previews the guidebook inline and links out to Drive", async () => {
-    await renderDetail("ctf");
+  beforeEach(() => {
+    vi.mocked(getCompetitionDetail).mockResolvedValue(competition);
+  });
+
+  it("renders the competition matched by the route slug and its guidebook", async () => {
+    render(await detail("robotics"));
+    expect(getCompetitionDetail).toHaveBeenCalledWith("robotics");
+    expect(screen.getByRole("heading", { name: "Robotics Challenge" })).toBeInTheDocument();
+    expect(screen.getByText(competition.about)).toBeInTheDocument();
+    expect(screen.getByText("Registered")).toBeInTheDocument();
     expect(screen.getByTitle("Guidebook preview")).toHaveAttribute(
       "src",
-      "/guidebooks/placeholder.pdf",
+      "https://drive.google.com/file/d/123/preview",
     );
-    expect(screen.getByRole("link", { name: /open in new tab/i })).toHaveAttribute(
-      "target",
-      "_blank",
+    expect(screen.getByRole("link", { name: "Open in new tab" })).toHaveAttribute(
+      "href",
+      competition.guidebookUrl,
     );
   });
 
-  it("offers both submission uploads", async () => {
-    await renderDetail("ctf");
-    expect(screen.getByRole("button", { name: /submit requirements/i })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /submit your work/i })).toBeInTheDocument();
-    expect(screen.getByLabelText(/upload and drag the requirements here/i)).toHaveAttribute(
-      "type",
-      "file",
-    );
-    expect(screen.getByLabelText(/upload and drag your work here/i)).toHaveAttribute("type", "file");
+  it("displays an empty state when the description and guidebook are unavailable", async () => {
+    vi.mocked(getCompetitionDetail).mockResolvedValue({ ...competition, about: "", guidebookUrl: null });
+    render(await detail("robotics"));
+    expect(screen.getByText("No competition description available.")).toBeInTheDocument();
+    expect(screen.queryByTitle("Guidebook preview")).not.toBeInTheDocument();
   });
 
-  it("shows every submission status row", async () => {
-    await renderDetail("ctf");
-    expect(screen.getByText("Submission status :")).toBeInTheDocument();
-    expect(screen.getByText("Requirements status :")).toBeInTheDocument();
-    expect(screen.getByText("Last modified :")).toBeInTheDocument();
-    expect(screen.getByText("Time remaining :")).toBeInTheDocument();
-  });
-
-  it("shows Closed for a competition whose deadline has passed", async () => {
-    await renderDetail("web-dev");
+  it("displays a closed competition and omits placeholder submission tools", async () => {
+    vi.mocked(getCompetitionDetail).mockResolvedValue({
+      ...competition,
+      status: "Closed",
+      dueAt: "2026-01-01T00:00:00+07:00",
+    });
+    render(await detail("robotics"));
     expect(screen.getAllByText("Closed")).toHaveLength(2);
+    expect(screen.queryByRole("button", { name: /submit/i })).not.toBeInTheDocument();
+  });
+
+  it("returns a not found response for an unknown slug", async () => {
+    vi.mocked(getCompetitionDetail).mockResolvedValue(null);
+    await expect(detail("missing")).rejects.toThrow("NEXT_HTTP_ERROR_FALLBACK;404");
   });
 });
