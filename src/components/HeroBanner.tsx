@@ -40,7 +40,7 @@ export default function HeroBanner({
           </Link>
         </div>
 
-        <Image src={imgMascot} alt="" className="pointer-events-none absolute right-[17%] -z-10 h-auto w-1/4 max-w-39 object-contain @3xl:right-[27%]" width={265} height={184} />
+        <Image src={imgMascot} alt="" className="pointer-events-none absolute right-[13%] -z-10 h-auto w-1/3 max-w-45 object-contain @3xl:right-[26%]" width={265} height={184} />
         <Image src={imgLogoWorkshop} alt="" className="pointer-events-none absolute right-3 bottom-2 h-auto w-12 @md:w-18" width={97} height={32} />
       </div>
     </section>

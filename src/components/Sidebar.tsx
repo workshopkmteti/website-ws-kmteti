@@ -125,7 +125,7 @@ export default function Sidebar({ activeHref, userName, userRole, userInitial, i
             alt=""
             width={340}
             height={364}
-            className="-my-5 h-auto w-full max-w-57 object-contain"
+            className="-my-7 h-auto w-full max-w-60 object-contain"
           />
         </div>
 
