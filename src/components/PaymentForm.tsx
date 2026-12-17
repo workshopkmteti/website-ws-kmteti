@@ -42,6 +42,10 @@ export default function PaymentForm() {
   };
 
   const handleSubmit = async () => {
+    if (selectedCourses.length === 0) {
+      setError("Pilih minimal satu program terlebih dahulu.");
+      return;
+    }
     if (!selectedFile) {
       setError("Silakan upload bukti pembayaran terlebih dahulu.");
       return;
@@ -50,7 +54,7 @@ export default function PaymentForm() {
     setPending(true);
     try {
       const formData = new FormData();
-      formData.append("courses", selectedCourses.join(",") || "Workshop KMTETI");
+      formData.append("courses", selectedCourses.join(","));
       formData.append("proof", selectedFile);
 
       const res = await submitRegistrationAction(formData);
@@ -74,7 +78,7 @@ export default function PaymentForm() {
         PAYMENT
       </h1>
 
-      {selectedCourses.length > 0 && (
+      {selectedCourses.length > 0 ? (
         <ul className="relative z-10 mb-5 flex w-full max-w-[380px] flex-col gap-1 rounded-[14px] border border-[#c6c6c6]/40 bg-[#12062b]/45 px-4 py-2.5 text-xs text-[#e6edf4]">
           {selectedCourses.map((course) => (
             <li key={course} className="truncate font-mono">
@@ -82,6 +86,10 @@ export default function PaymentForm() {
             </li>
           ))}
         </ul>
+      ) : (
+        <p className="relative z-10 mb-5 w-full max-w-[380px] rounded-[14px] border border-[#c6c6c6]/40 bg-[#12062b]/45 px-4 py-2.5 text-center font-mono text-xs text-[#e6edf4]/80">
+          Belum ada program yang dipilih. Silakan kembali untuk memilih program.
+        </p>
       )}
 
       <div className="relative z-10 mb-6 flex aspect-square w-full max-w-[380px] items-center justify-center overflow-hidden rounded-[16px] bg-[#d9d9d9] p-3 shadow-md">
