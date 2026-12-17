@@ -50,7 +50,7 @@ function CardBody({ title, event, status }: CompetitionSummary) {
       </div>
       <span className="inline-flex items-center justify-center gap-1 rounded-xl border border-[#333] px-3 py-1.5 text-sm font-semibold">
         {status}
-        <ChevronRightIcon className="transition-transform group-open:rotate-90" />
+        <ChevronRightIcon className="hidden transition-transform group-open:rotate-90 [summary_&]:block" />
       </span>
     </div>
   );
