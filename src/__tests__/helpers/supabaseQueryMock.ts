@@ -14,6 +14,10 @@ export function createSupabaseQueryMock() {
         return query;
       };
     }
+    query.maybeSingle = async () => {
+      const rows = tableResults.get(table);
+      return { data: Array.isArray(rows) ? (rows[0] ?? null) : (rows ?? null), error: null };
+    };
     query.then = (resolve: (value: unknown) => unknown) =>
       resolve({ data: tableResults.get(table) ?? [], error: null });
     return query;

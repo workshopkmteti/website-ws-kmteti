@@ -3,15 +3,21 @@ export interface ProfileBadge {
   color: string;
 }
 
-export interface ProfileUser {
-  name: string;
-  initials: string;
+export interface UserProfileData {
   fullName: string;
   email: string;
   phone: string;
+  nim: string;
   university: string;
   major: string;
   batch: string;
-  password: string;
+  role: string;
+  badges: ProfileBadge[];
+}
+
+export interface ProfileUser {
+  name: string;
+  initials: string;
+  university: string;
   badges: ProfileBadge[];
 }
