@@ -7,6 +7,8 @@ const CHAINABLE_METHODS = [
   "gte",
   "order",
   "limit",
+  "range",
+  "overrideTypes",
   "neq",
   "is",
   "not",
