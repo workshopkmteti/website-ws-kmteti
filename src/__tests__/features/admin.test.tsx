@@ -1,3 +1,4 @@
+import type { ComponentProps } from "react";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import AdminDashboardView, { type ParticipantRow } from "@/features/admin/AdminDashboardView";
@@ -35,15 +36,17 @@ const participants: ParticipantRow[] = [
   },
 ];
 
-function renderAdmin(rows: ParticipantRow[] = participants) {
+function renderAdmin(rows: ParticipantRow[] = participants, backupLogs?: ComponentProps<typeof AdminDashboardView>["backupLogs"]) {
   return render(
-    <AdminDashboardView initialParticipants={rows} programLabels={["Pelatihan Genap - MatLab"]} />,
+    <AdminDashboardView initialParticipants={rows} programLabels={["Pelatihan Genap - MatLab"]} backupLogs={backupLogs} />,
   );
 }
 
 describe("AdminDashboardView", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    HTMLDialogElement.prototype.showModal = function () { this.open = true; };
+    HTMLDialogElement.prototype.close = function () { this.open = false; };
     verifyPaymentMock.mockResolvedValue({ ok: true });
     recordAttendanceMock.mockResolvedValue({ ok: true });
     uploadMaterialMock.mockResolvedValue({ ok: true });
@@ -90,14 +93,58 @@ describe("AdminDashboardView", () => {
     });
 
     fireEvent.click(screen.getByRole("button", { name: /Hapus Data/i }));
-    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(screen.getByRole("dialog")).toHaveTextContent("Hapus Data Absensi?");
+    expect(deleteDataByTypeMock).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByRole("button", { name: /Konfirmasi Hapus/i }));
     await waitFor(() => {
-      expect(deleteDataByTypeMock).toHaveBeenCalledTimes(1);
+      expect(deleteDataByTypeMock).toHaveBeenCalledExactlyOnceWith("attendance_records", expect.any(String));
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
       expect(screen.getByText(/Data berhasil dihapus/i)).toBeInTheDocument();
     });
+  });
+
+  it("shows an empty history and all five deletion choices", () => {
+    renderAdmin();
+    fireEvent.click(screen.getByRole("tab", { name: /Backup & Hapus/i }));
+
+    expect(screen.getByText("Belum ada riwayat backup atau hapus data.")).toBeInTheDocument();
+    expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual([
+      "Data Absensi", "Final Project", "Materi", "Bukti Pembayaran", "Data Pendaftaran",
+    ]);
+  });
+
+  it("shows the saved date, operation, target, and spreadsheet link", () => {
+    const spreadsheetUrl = "https://docs.google.com/spreadsheets/d/saved";
+    renderAdmin(participants, [
+      { id: "bk", createdAt: "2026-12-17T01:00:00Z", action: "backup", target: "all", status: "succeeded", spreadsheetUrl },
+      { id: "del", createdAt: "2026-12-17T01:05:00Z", action: "delete", target: "payment_proofs", status: "succeeded", spreadsheetUrl: null },
+    ]);
+
+    fireEvent.click(screen.getByRole("tab", { name: /Backup & Hapus/i }));
+
+    expect(screen.getByRole("link", { name: "Buka spreadsheet" })).toHaveAttribute("href", spreadsheetUrl);
+    const entries = screen.getAllByRole("listitem");
+    expect(entries[0]).toHaveTextContent(/17 Des 2026.*Backup.*Semua data/i);
+    expect(entries[1]).toHaveTextContent(/Hapus.*Bukti Pembayaran/i);
+  });
+
+  it("retries a failed backup with the same key and starts a new key after success", async () => {
+    runManualBackupMock.mockResolvedValueOnce({ ok: false, error: "Coba lagi." });
+    renderAdmin();
+    fireEvent.click(screen.getByRole("tab", { name: /Backup & Hapus/i }));
+    const button = screen.getByRole("button", { name: "Backup Manual" });
+
+    fireEvent.click(button);
+    await screen.findByText(/Coba lagi/);
+    fireEvent.click(button);
+    await screen.findByText(/Backup ke Google Sheets & Drive berhasil/i);
+    fireEvent.click(button);
+    await waitFor(() => expect(runManualBackupMock).toHaveBeenCalledTimes(3));
+
+    const [first, retry, next] = runManualBackupMock.mock.calls;
+    expect(retry).toEqual(first);
+    expect(next).not.toEqual(first);
   });
 
   it("shows the payment proof link and an empty list without placeholder participants", () => {
