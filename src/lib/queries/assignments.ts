@@ -8,6 +8,7 @@ type AssignmentSubmission = {
   grade: number | null;
   feedback: string | null;
   graded_at: string | null;
+  graded_by: string | null;
   updated_at: string;
 };
 
@@ -30,7 +31,7 @@ export type ParticipantAssignment = Omit<AssignmentRow, "assignment_submissions"
 
 const ASSIGNMENT_SELECT = `
   id, program_title, title, instruction, opened_at, due_at, attachment_url, created_at,
-  assignment_submissions(registration_id, submission_url, grade, feedback, graded_at, updated_at)
+  assignment_submissions(registration_id, submission_url, grade, feedback, graded_at, graded_by, updated_at)
 `;
 
 async function getParticipantAssignments(
