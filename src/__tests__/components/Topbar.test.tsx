@@ -36,7 +36,7 @@ describe("Topbar Component", () => {
 
     const input = screen.getByRole("searchbox", { name: /Cari konten/i });
     fireEvent.change(input, { target: { value: "  STM32 & IoT  " } });
-    fireEvent.keyDown(input, { key: "Enter" });
+    fireEvent.submit(screen.getByRole("search"));
 
     expect(pushMock).toHaveBeenCalledWith("/course/register?q=STM32%20%26%20IoT");
     expect(onSearch).toHaveBeenCalledWith("STM32 & IoT");
@@ -48,8 +48,14 @@ describe("Topbar Component", () => {
 
     const input = screen.getByRole("searchbox", { name: /Cari konten/i });
     fireEvent.change(input, { target: { value: "   " } });
-    fireEvent.keyDown(input, { key: "Enter" });
+    fireEvent.submit(screen.getByRole("search"));
 
     expect(pushMock).not.toHaveBeenCalled();
+  });
+
+  it("exposes a labeled, keyboard-focusable search submit control", () => {
+    render(<Topbar variant="search" />);
+
+    expect(screen.getByRole("button", { name: "Cari" })).toHaveAttribute("type", "submit");
   });
 });

@@ -44,6 +44,8 @@ describe("FE Flow Integration", () => {
     expect(screen.getByRole("link", { name: /Materi/i })).toHaveAttribute("href", "/materials");
     expect(screen.getByRole("link", { name: /Absensi/i })).toHaveAttribute("href", "/attendance");
     expect(screen.getByRole("link", { name: /Penugasan/i })).toHaveAttribute("href", "/assignment");
+    expect(screen.getByRole("link", { name: "Jadwal" })).toHaveAttribute("href", "/jadwal");
+    expect(screen.getByRole("link", { name: "Pengumuman" })).toHaveAttribute("href", "/pengumuman");
     expect(screen.getByRole("link", { name: /Sertifikat/i })).toHaveAttribute("href", "/certificate");
     expect(screen.getByRole("link", { name: /Kompetisi/i })).toHaveAttribute("href", "/competition");
     expect(screen.getByRole("link", { name: /Team Match/i })).toHaveAttribute("href", "/team-match");
