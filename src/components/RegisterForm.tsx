@@ -4,7 +4,7 @@ import { useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowDownUp, Filter, Search } from "lucide-react";
-import CoursePanel, { courseSubmitClassName } from "./CoursePanel";
+import CoursePanel, { courseGlassBorder, courseSubmitClassName } from "./CoursePanel";
 
 type SortOrder = "default" | "desc" | "asc";
 
@@ -179,7 +179,7 @@ export default function RegisterForm({ initialCourses, initialQuery }: RegisterF
                   transition={{ duration: 0.15 }}
                   onClick={() => toggleCourse(course)}
                   aria-pressed={isSelected}
-                  className={`relative flex min-h-14 w-full cursor-pointer items-center justify-between gap-3 rounded-xl bg-[radial-gradient(ellipse_at_top_left,#5e378644,#26044a50)] px-3 py-3 text-left shadow-[0_0_30px_6px_#31055f65] before:pointer-events-none before:absolute before:inset-0 before:rounded-[inherit] before:bg-linear-to-r before:from-[#c6c6c6] before:to-[#5e3786] before:p-0.5 before:mask-[linear-gradient(#fff_0_0)_content-box,linear-gradient(#fff_0_0)] before:mask-exclude hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:px-5 lg:min-h-[6.5rem] lg:rounded-2xl lg:px-7 ${
+                  className={`relative flex min-h-14 w-full cursor-pointer items-center justify-between gap-3 rounded-xl bg-[radial-gradient(ellipse_at_top_left,#5e378644,#26044a50)] px-3 py-3 text-left shadow-[0_0_30px_6px_#31055f65] hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:px-5 lg:min-h-[6.5rem] lg:rounded-2xl lg:px-7 ${courseGlassBorder} ${
                     isSelected ? "ring-2 ring-[#e6edf4]" : ""
                   }`}
                 >
