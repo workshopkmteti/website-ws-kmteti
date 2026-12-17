@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowDownUp, ChevronDown, Search } from "lucide-react";
 import Mascot from "./Mascot";
@@ -10,10 +10,13 @@ type SortOrder = "default" | "desc" | "asc";
 
 type RegisterFormProps = {
   initialCourses?: string[];
+  initialQuery?: string;
 };
 
-export default function RegisterForm({ initialCourses }: RegisterFormProps) {
+export default function RegisterForm({ initialCourses, initialQuery }: RegisterFormProps) {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const startingQuery = (initialQuery ?? searchParams?.get("q") ?? "").trim();
   const sourceCourses = useMemo(() => initialCourses ?? [], [initialCourses]);
   const categories = useMemo(() => {
     const tags = new Set<string>();
@@ -29,8 +32,8 @@ export default function RegisterForm({ initialCourses }: RegisterFormProps) {
   const [currentPage, setCurrentPage] = useState(1);
   const [sortOrder, setSortOrder] = useState<SortOrder>("default");
   const [selectedCategory, setSelectedCategory] = useState<string>("All");
-  const [showSearch, setShowSearch] = useState(false);
-  const [searchQuery, setSearchQuery] = useState("");
+  const [showSearch, setShowSearch] = useState(startingQuery.length > 0);
+  const [searchQuery, setSearchQuery] = useState(startingQuery);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   const filteredCourses = useMemo(() => {
