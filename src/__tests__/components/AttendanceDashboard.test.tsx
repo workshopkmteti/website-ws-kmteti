@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import AttendanceDashboard from "@/components/attendance/AttendanceDashboard";
 import { summariseAttendance } from "@/features/attendance/summary";
@@ -16,6 +16,9 @@ const training: Training = {
 describe("AttendanceDashboard", () => {
   it("renders six session slots and the attendance percentage per training", () => {
     render(<AttendanceDashboard trainings={[training]} summary={summariseAttendance([training])} />);
+
+    const sessions = screen.getByRole("list", { name: "Status sesi" });
+    expect(within(sessions).getAllByRole("listitem")).toHaveLength(6);
 
     expect(screen.getAllByRole("img", { name: /^(Hadir|Tidak hadir|Belum dicatat)$/ })).toHaveLength(6);
     expect(screen.getAllByText("33%").length).toBeGreaterThan(0);

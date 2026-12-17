@@ -1,4 +1,5 @@
 import { ReactNode } from "react";
+import { lmsSurface } from "../lmsStyles";
 
 interface SectionCardProps {
     title: string;
@@ -11,22 +12,13 @@ export default function SectionCard({
 }: SectionCardProps) {
     return (
         <section
-            className="
-        rounded-xl
-        border border-[#4A2A73]
-        bg-gradient-to-b
-        from-[#220B3D]
-        via-[#261046]
-        to-[#2B154D]
-        p-5
-        shadow-[0_8px_24px_rgba(0,0,0,0.35)]
-      "
+            className={`${lmsSurface} rounded-[10px] p-3 @md:p-5`}
         >
-            <h2 className="mb-5 text-lg font-semibold text-[#C084FC]">
+            <h2 className="mb-3 text-lg font-semibold text-[#a38cba] @md:text-2xl">
                 {title}
             </h2>
 
-            <div className="space-y-4">
+            <div className="space-y-4 @md:px-3 @md:pb-1 @3xl:space-y-5">
                 {children}
             </div>
         </section>

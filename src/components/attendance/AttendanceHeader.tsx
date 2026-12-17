@@ -1,14 +1,10 @@
 export default function AttendanceHeader() {
   return (
-    <header className="flex items-start justify-between">
-      <div>
-        <h1 className="font-sans text-2xl font-bold tracking-tight text-white sm:text-3xl">
-          Presensi
-        </h1>
-        <p className="mt-1 font-mono text-xs text-[#9CA3AF] sm:text-sm">
-          Kelola dan pantau kehadiran Anda dalam setiap sesi pelatihan.
-        </p>
-      </div>
-    </header>
+    <div className="lg:pl-3">
+      <h1 className="text-[clamp(1.8rem,3.6vw,3rem)] leading-tight font-bold text-[#ebe6f0]">Presensi</h1>
+      <p className="text-xs leading-snug font-medium text-[#c1b2d0] sm:text-sm lg:text-base">
+        Kelola dan pantau kehadiran Anda dalam setiap sesi pelatihan.
+      </p>
+    </div>
   );
 }
