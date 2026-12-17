@@ -18,7 +18,7 @@ export default async function TeamMatchPage() {
   ]);
 
   return (
-    <DashboardShell activeHref="/team-match" userName={user.name} userRole={user.role}>
+    <DashboardShell activeHref="/team-match" userName={user.name} userRole={user.role} className="bg-[#333]">
       <TeamMatchContainer
         initialTeams={teamMatchData.teams}
         initialCurrentTeam={teamMatchData.currentTeam}

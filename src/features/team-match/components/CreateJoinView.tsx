@@ -1,5 +1,4 @@
 import { useState } from "react";
-import Mascot from "@/components/Mascot";
 import { validateTeamCode, validateTeamName } from "../logic";
 
 type CreateJoinViewProps = {
@@ -9,6 +8,11 @@ type CreateJoinViewProps = {
   createError?: string | null;
   joinError?: string | null;
 };
+
+const headingClass = "text-center text-2xl leading-tight font-bold text-white sm:text-4xl lg:text-5xl";
+const formClass = "flex w-full flex-col items-start gap-4 rounded-[15px] border-[3px] border-white px-4 py-5 sm:px-8 lg:min-h-[280px] lg:gap-6 lg:border-4 lg:py-7";
+const fieldClass = "min-h-12 w-full rounded-[15px] border-[3px] bg-transparent px-3 text-base text-white transition-colors placeholder:text-white/65 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white lg:min-h-[66px] lg:border-4 lg:px-4";
+const buttonClass = "inline-flex min-h-11 w-full max-w-[214px] items-center justify-center rounded-[18px] bg-linear-to-b from-[#33488d] to-[#1c0f3e] px-5 py-2 font-mono text-lg font-medium tracking-[0.02em] text-[#e6edf4] shadow-[0_0_16px_4px_#011d3e5c,inset_2px_4px_4px_#0004] transition hover:brightness-125 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white lg:min-h-[62px] lg:text-[29px]";
 
 export default function CreateJoinView({
   onCreateTeam,
@@ -55,109 +59,53 @@ export default function CreateJoinView({
   };
 
   return (
-    <div className="relative flex w-full max-w-xl flex-col items-center px-4 py-8 md:py-12">
-      {/* Title */}
-      <h1 className="mb-8 text-center font-sans text-2xl font-bold tracking-[0.05em] text-[#ebe6f0] sm:text-3xl md:text-4xl">
-        CREATE / JOIN TEAM
-      </h1>
+    <div className="mx-auto flex w-full max-w-[1018px] flex-col items-center py-5 font-sans sm:py-10 lg:pt-[138px]">
+      <h1 className={`${headingClass} mb-8 lg:mb-[88px]`}>CREATE / JOIN TEAM</h1>
 
-      {/* Forms Stack */}
-      <div className="flex w-full flex-col gap-6">
-        {/* Create Team Card */}
-        <div className="relative overflow-hidden rounded-3xl border border-[#5e3786]/35 bg-gradient-to-b from-[#360568]/30 via-[#2a0451]/30 to-[#1e0339]/30 px-6 py-7 shadow-[0_0_50px_10px_rgba(94,55,134,0.15)] sm:px-8">
-          <div className="pointer-events-none absolute inset-0 rounded-[inherit] shadow-[inset_0_1px_1px_rgba(235,230,240,0.1)]" />
-          <form onSubmit={handleCreateSubmit} className="relative flex flex-col gap-4">
-            <h2 className="font-sans text-lg font-bold text-[#ebe6f0] sm:text-xl">
-              Create Team
-            </h2>
-            <div className="flex flex-col gap-3 sm:flex-row">
-              <input
-                type="text"
-                value={teamName}
-                onChange={handleNameChange}
-                placeholder="Enter your team name"
-                aria-label="Team name"
-                className={`h-11 flex-1 rounded-xl border bg-[#1e0339]/60 px-4 font-mono text-sm text-[#ebe6f0] outline-none transition-all placeholder:text-[#c1b2d0]/40 focus:bg-[#1e0339] focus:shadow-[0_0_0_3px_rgba(51,72,141,0.25)] ${
-                  nameError || createError
-                    ? "border-red-500/50 focus:border-red-500"
-                    : "border-[#ebe6f0]/30 focus:border-[#33488d]"
-                }`}
-              />
-              <button
-                type="submit"
-                className="relative flex h-11 items-center justify-center overflow-hidden rounded-xl bg-gradient-to-b from-[#33488d] to-[#1c0f3e] px-7 font-sans text-sm font-bold tracking-[0.02em] text-[#e6edf4] shadow-[0px_0px_12px_rgba(1,29,62,0.3)] transition-transform hover:scale-[1.02] active:scale-[0.98]"
-              >
-                <span className="pointer-events-none absolute inset-0 rounded-[inherit] shadow-[inset_2px_3px_3px_0px_rgba(0,0,0,0.25)]" />
-                <span className="relative">Create</span>
-              </button>
-            </div>
-            {(nameError || createError) && (
-              <p className="text-xs font-semibold text-red-400 font-sans" role="alert">
-                {nameError || createError}
-              </p>
-            )}
-          </form>
-        </div>
+      <div className="flex w-full flex-col gap-6 lg:gap-12">
+        <form onSubmit={handleCreateSubmit} className={formClass}>
+          <h2 className="text-xl font-normal text-white lg:mb-2 lg:text-[29px]">Create Team</h2>
+          <input
+            type="text"
+            value={teamName}
+            onChange={handleNameChange}
+            placeholder="Enter your team name"
+            aria-label="Team name"
+            aria-invalid={!!(nameError || createError)}
+            className={`${fieldClass} ${nameError || createError ? "border-red-300" : "border-white"}`}
+          />
+          <button type="submit" className={buttonClass}>Create</button>
+          {(nameError || createError) && (
+            <p className="text-sm font-semibold text-red-300" role="alert">
+              {nameError || createError}
+            </p>
+          )}
+        </form>
 
-        {/* Join Team Card */}
-        <div className="relative overflow-hidden rounded-3xl border border-[#5e3786]/35 bg-gradient-to-b from-[#360568]/30 via-[#2a0451]/30 to-[#1e0339]/30 px-6 py-7 shadow-[0_0_50px_10px_rgba(94,55,134,0.15)] sm:px-8">
-          <div className="pointer-events-none absolute inset-0 rounded-[inherit] shadow-[inset_0_1px_1px_rgba(235,230,240,0.1)]" />
-          <form onSubmit={handleJoinSubmit} className="relative flex flex-col gap-4">
-            <h2 className="font-sans text-lg font-bold text-[#ebe6f0] sm:text-xl">
-              Join Team
-            </h2>
-            <div className="flex flex-col gap-3 sm:flex-row">
-              <input
-                type="text"
-                value={teamCode}
-                onChange={handleCodeChange}
-                placeholder="Enter your team code"
-                aria-label="Team code"
-                className={`h-11 flex-1 rounded-xl border bg-[#1e0339]/60 px-4 font-mono text-sm text-[#ebe6f0] outline-none transition-all placeholder:text-[#c1b2d0]/40 focus:bg-[#1e0339] focus:shadow-[0_0_0_3px_rgba(51,72,141,0.25)] ${
-                  codeError || joinError
-                    ? "border-red-500/50 focus:border-red-500"
-                    : "border-[#ebe6f0]/30 focus:border-[#33488d]"
-                }`}
-              />
-              <button
-                type="submit"
-                className="relative flex h-11 items-center justify-center overflow-hidden rounded-xl bg-gradient-to-b from-[#33488d] to-[#1c0f3e] px-7 font-sans text-sm font-bold tracking-[0.02em] text-[#e6edf4] shadow-[0px_0px_12px_rgba(1,29,62,0.3)] transition-transform hover:scale-[1.02] active:scale-[0.98]"
-              >
-                <span className="pointer-events-none absolute inset-0 rounded-[inherit] shadow-[inset_2px_3px_3px_0px_rgba(0,0,0,0.25)]" />
-                <span className="relative">Join</span>
-              </button>
-            </div>
-            {(codeError || joinError) && (
-              <p className="text-xs font-semibold text-red-400 font-sans" role="alert">
-                {codeError || joinError}
-              </p>
-            )}
-          </form>
-        </div>
+        <form onSubmit={handleJoinSubmit} className={formClass}>
+          <h2 className="text-xl font-normal text-white lg:mb-2 lg:text-[29px]">Join Team</h2>
+          <input
+            type="text"
+            value={teamCode}
+            onChange={handleCodeChange}
+            placeholder="Enter your team code"
+            aria-label="Team code"
+            aria-invalid={!!(codeError || joinError)}
+            className={`${fieldClass} ${codeError || joinError ? "border-red-300" : "border-white"}`}
+          />
+          <button type="submit" className={buttonClass}>Join</button>
+          {(codeError || joinError) && (
+            <p className="text-sm font-semibold text-red-300" role="alert">
+              {codeError || joinError}
+            </p>
+          )}
+        </form>
       </div>
 
-      {/* Team Availability Check & Mascot Section */}
-      <div className="relative mt-12 flex w-full flex-col items-center justify-center min-h-[140px]">
-        {/* Centered stack */}
-        <div className="relative z-10 flex flex-col items-center gap-4">
-          <h2 className="font-sans text-lg font-bold tracking-[0.05em] text-[#ebe6f0] sm:text-xl">
-            TEAM AVAILABILITY
-          </h2>
-          <button
-            type="button"
-            onClick={onCheckAvailability}
-            className="relative flex h-11 items-center justify-center overflow-hidden rounded-xl bg-gradient-to-b from-[#33488d] to-[#1c0f3e] px-8 font-sans text-sm font-bold tracking-[0.02em] text-[#e6edf4] shadow-[0px_0px_12px_rgba(1,29,62,0.3)] transition-transform hover:scale-[1.02] active:scale-[0.98]"
-          >
-            <span className="pointer-events-none absolute inset-0 rounded-[inherit] shadow-[inset_2px_3px_3px_0px_rgba(0,0,0,0.25)]" />
-            <span className="relative">CHECK</span>
-          </button>
-        </div>
-
-        {/* Mascot to the side (absolute positioning relative to center line) */}
-        <div className="pointer-events-none absolute left-1/2 top-1/2 h-32 w-46 -translate-y-[calc(50%-10px)] translate-x-[100px] sm:translate-x-[120px] md:translate-x-[140px] lg:translate-x-[160px] sm:h-36 sm:w-52 md:h-40 md:w-56 lg:h-48 lg:w-68 flex items-center justify-center">
-          <Mascot pose="idle" className="h-full w-full" />
-        </div>
-      </div>
+      <section className="mt-12 flex w-full flex-col items-center gap-6 lg:mt-[88px] lg:gap-12">
+        <h2 className={headingClass}>TEAM AVAILABILITY</h2>
+        <button type="button" onClick={onCheckAvailability} className={buttonClass}>CHECK</button>
+      </section>
     </div>
   );
 }
