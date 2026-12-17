@@ -18,11 +18,11 @@ type TopbarProps = {
   variant?: "search" | "workshop";
 };
 
-export default function Topbar({
-  onMenuClick,
-  onSearch,
-  variant = "search",
-}: TopbarProps) {
+type TopbarSearchProps = {
+  onSearch?: (query: string) => void;
+};
+
+function TopbarSearch({ onSearch }: TopbarSearchProps) {
   const router = useRouter();
   const [searchQuery, setSearchQuery] = useState("");
 
@@ -36,6 +36,39 @@ export default function Topbar({
     router.push(`/course/register?q=${encodeURIComponent(trimmed)}`);
   };
 
+  return (
+    <div className="search-wrapper">
+      <Image
+        src={imgSubtract3}
+        alt="Cari"
+        className="search-icon"
+        aria-hidden="true"
+        width={24}
+        height={24}
+        onClick={handleSearch}
+      />
+      <input
+        type="search"
+        placeholder="Cari apapun..."
+        className="search-input"
+        aria-label="Cari konten"
+        value={searchQuery}
+        onChange={(e) => setSearchQuery(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") {
+            handleSearch();
+          }
+        }}
+      />
+    </div>
+  );
+}
+
+export default function Topbar({
+  onMenuClick,
+  onSearch,
+  variant = "search",
+}: TopbarProps) {
   return (
     <header className="topbar">
       {/* Hamburger — hanya muncul di mobile/tablet */}
@@ -75,30 +108,7 @@ export default function Topbar({
           </div>
         </div>
       ) : (
-        <div className="search-wrapper">
-          <Image
-            src={imgSubtract3}
-            alt="Cari"
-            className="search-icon"
-            aria-hidden="true"
-            width={24}
-            height={24}
-            onClick={handleSearch}
-          />
-          <input
-            type="search"
-            placeholder="Cari apapun..."
-            className="search-input"
-            aria-label="Cari konten"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                handleSearch();
-              }
-            }}
-          />
-        </div>
+        <TopbarSearch onSearch={onSearch} />
       )}
 
       <div className="topbar-actions">
