@@ -2,7 +2,9 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { useState, useTransition } from "react";
 import { X } from "lucide-react";
+import { logoutAction } from "@/actions/auth";
 import type { NavItem } from "@/types/dashboard";
 
 const IMAGES = {
@@ -69,6 +71,21 @@ function NavSection({ items, activeHref }: { items: NavItem[]; activeHref: strin
 }
 
 export default function Sidebar({ activeHref, userName, userRole, userInitial, isOpen, onClose }: SidebarProps) {
+  const [logoutError, setLogoutError] = useState<string | null>(null);
+  const [isSigningOut, startSignOut] = useTransition();
+
+  const handleLogout = () => {
+    setLogoutError(null);
+    startSignOut(async () => {
+      const result = await logoutAction();
+      if (!result.ok) {
+        setLogoutError(result.error ?? "Gagal keluar. Coba lagi.");
+        return;
+      }
+      window.location.assign("/auth/login");
+    });
+  };
+
   return (
     <>
       {isOpen && (
@@ -123,14 +140,21 @@ export default function Sidebar({ activeHref, userName, userRole, userInitial, i
             <div className="h-2 w-2 shrink-0 rounded-full bg-(--accent-green)" />
           </div>
 
-          <Link
-            href="/auth/login"
-            className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-white/90 transition-colors hover:bg-white/5"
+          <button
+            type="button"
+            onClick={handleLogout}
+            disabled={isSigningOut}
+            className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm font-medium text-white/90 transition-colors hover:bg-white/5 disabled:opacity-60"
             aria-label="Logout"
           >
             <Image src={IMAGES.logout} alt="" width={20} height={20} className="h-5 w-5" aria-hidden="true" />
             <span>Logout</span>
-          </Link>
+          </button>
+          {logoutError && (
+            <p role="alert" className="px-3 text-xs text-rose-300">
+              {logoutError}
+            </p>
+          )}
         </div>
       </aside>
     </>
