@@ -1,4 +1,5 @@
 import Background from "@/components/Background";
+import ProgramCourseJsonLd from "@/components/ProgramCourseJsonLd";
 import Header from "@/components/Header";
 import Hero from "@/components/Hero";
 import AboutUs from "@/components/AboutUs";
@@ -23,6 +24,7 @@ export default async function Home() {
       <Background />
       <Header />
       <main className="relative flex flex-col">
+        <ProgramCourseJsonLd programs={programs} />
         <Hero />
         <AboutUs />
         <WhyUs />
