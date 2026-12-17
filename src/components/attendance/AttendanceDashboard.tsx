@@ -2,14 +2,14 @@ import AttendanceHeader from "./AttendanceHeader";
 import AttendanceCard from "./AttendanceCard";
 import TrainingRow from "./TrainingRow";
 
-import { trainings } from "@/data/trainings";
+import type { AttendanceData } from "@/lib/queries/attendance";
 
-export default function AttendanceDashboard() {
+export default function AttendanceDashboard({ trainings, summary }: AttendanceData) {
   return (
     <div className="mx-auto flex w-full max-w-[1250px] flex-col gap-6">
       <AttendanceHeader />
 
-      <AttendanceCard />
+      <AttendanceCard summary={summary} />
 
       <div
         className="overflow-auto rounded-[22px] border border-white/10"
@@ -21,6 +21,11 @@ export default function AttendanceDashboard() {
         }}
       >
         <div className="min-w-[1150px]"></div>
+        {trainings.length === 0 && (
+          <p className="px-6 py-10 text-center text-white/70">
+            Belum ada pelatihan aktif. Pendaftaran Anda akan muncul di sini setelah pembayaran disetujui.
+          </p>
+        )}
         {trainings.map((training, index) => (
           <TrainingRow
             key={training.id}

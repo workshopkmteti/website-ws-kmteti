@@ -1,7 +1,11 @@
 import Image from "next/image";
-import { summaryStats } from "@/data/summaryStats";
+import type { AttendanceSummary } from "@/types/attendance";
 
-export default function AttendanceCard() {
+type AttendanceCardProps = {
+  summary: AttendanceSummary;
+};
+
+export default function AttendanceCard({ summary }: AttendanceCardProps) {
   return (
     <section
       className="relative overflow-hidden rounded-[24px] border border-white/10"
@@ -27,7 +31,7 @@ export default function AttendanceCard() {
           <StatItem
             icon="/Book.svg"
             title="Pelatihan"
-            value={summaryStats.active}
+            value={summary.active}
             subtitle="Aktif"
           />
 
@@ -36,8 +40,8 @@ export default function AttendanceCard() {
           <StatItem
             icon="/Type-Hadir.svg"
             title="Kehadiran"
-            value={`${summaryStats.attended}/${summaryStats.attendedTotal}`}
-            subtitle={`${summaryStats.attendedPct}%`}
+            value={`${summary.attended}/${summary.attendedTotal}`}
+            subtitle={`${summary.attendedPct}%`}
           />
 
           <Divider />
@@ -45,8 +49,8 @@ export default function AttendanceCard() {
           <StatItem
             icon="/Type-Tidak Hadir.svg"
             title="Tidak Hadir"
-            value={`${summaryStats.absent}/${summaryStats.absentTotal}`}
-            subtitle={`${summaryStats.absentPct}%`}
+            value={`${summary.absent}/${summary.absentTotal}`}
+            subtitle={`${summary.absentPct}%`}
           />
         </div>
 

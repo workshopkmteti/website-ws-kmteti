@@ -1,3 +1,4 @@
+import Image from "next/image";
 import type { AttendanceStatus } from "@/types/attendance";
 
 type AttendanceDotProps = {
@@ -14,11 +15,8 @@ export default function AttendanceDot({
       ? "/Type-Crossed.svg"
       : "/Type-Unchecked.svg";
 
-  return (
-   <img
-  src={img}
-  alt="Attendance Status"
-  className="h-[46px] w-[46px]"
-/>
-  );
+  const label =
+    status === "present" ? "Hadir" : status === "absent" ? "Tidak hadir" : "Belum dicatat";
+
+  return <Image src={img} alt={label} width={46} height={46} className="h-[46px] w-[46px]" />;
 }
