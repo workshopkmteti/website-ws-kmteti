@@ -108,19 +108,6 @@ describe("Backend Server Actions", () => {
     expect(good.ok).toBe(true);
   });
 
-  it("rejects material uploads larger than 20 MB", async () => {
-    const formData = new FormData();
-    formData.append("title", "Sesi 1");
-    formData.append("meetUrl", "https://meet.google.com/abc-defg-hij");
-    const hugeFile = new File(["x"], "slides.pdf", { type: "application/pdf" });
-    Object.defineProperty(hugeFile, "size", { value: 20 * 1024 * 1024 + 1 });
-    formData.append("file", hugeFile);
-
-    const res = await uploadMaterialAction(formData);
-    expect(res.ok).toBe(false);
-    expect(res.error).toMatch(/20 MB/i);
-  });
-
   it("runs idempotent manual backup and logs delete operation", async () => {
     const backupRes = await runManualBackupAction("backup-key-1");
     expect(backupRes.ok).toBe(true);

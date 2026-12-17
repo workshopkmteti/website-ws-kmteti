@@ -34,6 +34,16 @@ export function isValidFinalProjectUrl(rawUrl: string): boolean {
   }
 }
 
+/** Validates that a Google Meet link uses https on meet.google.com. */
+export function isValidMeetUrl(rawUrl: string): boolean {
+  try {
+    const parsed = new URL(rawUrl.trim());
+    return parsed.protocol === "https:" && parsed.hostname.toLowerCase() === "meet.google.com";
+  } catch {
+    return false;
+  }
+}
+
 /** Validates that a training material file is non-empty and at most 20 MB. */
 export function isValidMaterialFileSize(sizeBytes: number): boolean {
   return sizeBytes > 0 && sizeBytes <= MAX_MATERIAL_SIZE_BYTES;

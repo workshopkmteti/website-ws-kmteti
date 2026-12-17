@@ -16,6 +16,7 @@ import {
   countAbsences,
   isCertificateEligible,
   isValidMaterialFileSize,
+  isValidMeetUrl,
 } from "@/features/lms/eligibility";
 import { programLabel } from "@/features/programs/label";
 import { unwrapRelation } from "@/utils/relation";
@@ -313,24 +314,37 @@ export async function uploadMaterialAction(formData: FormData): Promise<ActionRe
 
   const title = String(formData.get("title") ?? "").trim();
   const meetUrl = String(formData.get("meetUrl") ?? "").trim();
-  const programTitle = String(formData.get("programTitle") ?? "Workshop KMTETI").trim();
-  const sessionNumber = Number(formData.get("sessionNumber") ?? 1);
-  const file = formData.get("file");
+  const programTitle = String(formData.get("programTitle") ?? "").trim();
+  const sessionNumber = Number(formData.get("sessionNumber"));
+  const rawFile = formData.get("file");
+  const file = rawFile instanceof File && rawFile.size > 0 ? rawFile : null;
 
-  if (!title || !(file instanceof File)) {
-    return { ok: false, error: "Judul dan file materi wajib diisi." };
+  if (!title) {
+    return { ok: false, error: "Judul materi wajib diisi." };
   }
-
-  if (!isValidMaterialFileSize(file.size)) {
+  if (!programTitle) {
+    return { ok: false, error: "Program wajib dipilih." };
+  }
+  if (!Number.isInteger(sessionNumber) || sessionNumber < 1 || sessionNumber > TOTAL_SESSIONS) {
+    return { ok: false, error: `Nomor sesi harus 1 sampai ${TOTAL_SESSIONS}.` };
+  }
+  if (!meetUrl && !file) {
+    return { ok: false, error: "Isi link Google Meet atau unggah file materi." };
+  }
+  if (meetUrl && !isValidMeetUrl(meetUrl)) {
+    return { ok: false, error: "Gunakan link Google Meet yang valid." };
+  }
+  if (file && !isValidMaterialFileSize(file.size)) {
     return { ok: false, error: "Ukuran file materi maksimal 20 MB." };
   }
 
-  const buffer = Buffer.from(await file.arrayBuffer());
-  const uploaded = await uploadMaterialToDrive({
-    filename: file.name,
-    mimeType: file.type || "application/octet-stream",
-    buffer,
-  });
+  const uploaded = file
+    ? await uploadMaterialToDrive({
+        filename: file.name,
+        mimeType: file.type || "application/octet-stream",
+        buffer: Buffer.from(await file.arrayBuffer()),
+      })
+    : null;
 
   const admin = createSupabaseAdminClient();
   const { error } = await admin.from("materials").insert({
@@ -338,9 +352,9 @@ export async function uploadMaterialAction(formData: FormData): Promise<ActionRe
     session_number: sessionNumber,
     title,
     meet_url: meetUrl,
-    drive_file_id: uploaded.fileId,
-    drive_url: uploaded.webViewLink,
-    file_size_bytes: file.size,
+    drive_file_id: uploaded?.fileId ?? "",
+    drive_url: uploaded?.webViewLink ?? "",
+    file_size_bytes: file?.size ?? 0,
   });
 
   if (error) {
