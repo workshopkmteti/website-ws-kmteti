@@ -84,7 +84,7 @@ export default function YourTeamView({
           {/* Leader's Name Field */}
           <div className="flex flex-col gap-2">
             <label htmlFor="leader-name" className="font-sans text-sm font-semibold text-[#c1b2d0] sm:text-base">
-              Leader's Name
+              Leader&apos;s Name
             </label>
             <input
               id="leader-name"
@@ -99,7 +99,7 @@ export default function YourTeamView({
           {/* Members' Name Fields */}
           <div className="flex flex-col gap-3">
             <span className="font-sans text-sm font-semibold text-[#c1b2d0] sm:text-base">
-              Members' Name
+              Members&apos; Name
             </span>
             <div className="flex flex-col gap-3">
               <div className="flex flex-col gap-1">
