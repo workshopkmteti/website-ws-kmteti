@@ -2,52 +2,63 @@
 
 import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { type PageMode, type Team } from "../types";
-import TeamMatchHeader from "./TeamMatchHeader";
+import {
+  createTeamAction,
+  joinTeamAction,
+  leaveTeamAction,
+  updateTeamDetailsAction,
+} from "@/actions/team-match";
+import {
+  MAX_TEAM_MEMBERS,
+  formatTeamName,
+  normalizeTeamCode,
+} from "../logic";
+import { type AvailableTeam, type PageMode, type Team } from "../types";
 import CreateJoinView from "./CreateJoinView";
 import AvailabilityModal from "./AvailabilityModal";
 import YourTeamView from "./YourTeamView";
 import ConfirmationModal from "./ConfirmationModal";
 import Toast from "./Toast";
-import { INITIAL_MOCK_TEAMS } from "../mockData";
 
-export default function TeamMatchContainer() {
-  const [mode, setMode] = useState<PageMode>("create_join");
-  const [teams, setTeams] = useState<Record<string, Team>>(INITIAL_MOCK_TEAMS);
-  const [currentTeam, setCurrentTeam] = useState<Team | null>(null);
+type TeamMatchContainerProps = {
+  initialTeams: AvailableTeam[];
+  initialCurrentTeam: Team | null;
+};
+
+type PendingAction = {
+  type: "create" | "join" | "leave" | "disband";
+  payload: string;
+};
+
+export default function TeamMatchContainer({
+  initialTeams,
+  initialCurrentTeam,
+}: TeamMatchContainerProps) {
+  const [mode, setMode] = useState<PageMode>(
+    initialCurrentTeam ? "your_team" : "create_join",
+  );
+  const [teams, setTeams] = useState<AvailableTeam[]>(initialTeams);
+  const [currentTeam, setCurrentTeam] = useState<Team | null>(initialCurrentTeam);
   const [showAvailability, setShowAvailability] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
   const [joinError, setJoinError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [toast, setToast] = useState<{
     message: string;
     type: "success" | "error" | "info";
   } | null>(null);
-  const [pendingAction, setPendingAction] = useState<{
-    type: "create" | "join" | "leave" | "disband";
-    payload: string;
-  } | null>(null);
+  const [pendingAction, setPendingAction] = useState<PendingAction | null>(null);
 
-  // Helper to generate a code matching the pattern (e.g. A878XX or KMT999)
-  const generateTeamCode = () => {
-    const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
-    const digits = "0123456789";
-    let code = "";
-    for (let i = 0; i < 3; i++) {
-      code += letters.charAt(Math.floor(Math.random() * letters.length));
-    }
-    for (let i = 0; i < 3; i++) {
-      code += digits.charAt(Math.floor(Math.random() * digits.length));
-    }
-    return code;
-  };
+  const findTeamByCode = (code: string) =>
+    teams.find((team) => team.code.toUpperCase() === code.toUpperCase());
 
   const handleCreateTeam = (name: string) => {
     setCreateError(null);
     setJoinError(null);
 
-    const normalizedNewName = name.trim().toUpperCase() + "'S TEAM";
-    const nameExists = Object.values(teams).some(
-      (t) => t.name.toUpperCase() === normalizedNewName
+    const normalizedNewName = formatTeamName(name);
+    const nameExists = teams.some(
+      (team) => team.name.toUpperCase() === normalizedNewName,
     );
 
     if (nameExists) {
@@ -58,25 +69,32 @@ export default function TeamMatchContainer() {
     setPendingAction({ type: "create", payload: name });
   };
 
-  const executeCreateTeam = (name: string) => {
-    let code = generateTeamCode();
-    while (teams[code]) {
-      code = generateTeamCode();
+  const executeCreateTeam = async (name: string) => {
+    setIsSubmitting(true);
+    const result = await createTeamAction(name);
+    setIsSubmitting(false);
+    setPendingAction(null);
+
+    if (!result.ok || !result.data) {
+      setCreateError(result.error ?? "Failed to create team.");
+      return;
     }
 
-    const newTeam: Team = {
-      name: name.toUpperCase() + "'S TEAM",
-      code: code,
-      leader: "Vania Carmia",
-      members: [], // Starts with 0 members (1 leader = 1/3 capacity)
-    };
-
-    setTeams((prev) => ({ ...prev, [code]: newTeam }));
-    setCurrentTeam(newTeam);
+    const createdTeam = result.data;
+    setTeams((prev) => [
+      ...prev.filter((team) => team.code !== createdTeam.code),
+      {
+        id: createdTeam.id,
+        name: createdTeam.name,
+        code: createdTeam.code,
+        membersCount: 1,
+        maxMembers: MAX_TEAM_MEMBERS,
+      },
+    ]);
+    setCurrentTeam(createdTeam);
     setMode("your_team");
-    setPendingAction(null);
     setToast({
-      message: `Team "${newTeam.name}" created successfully!`,
+      message: `Team "${createdTeam.name}" created successfully!`,
       type: "success",
     });
   };
@@ -85,56 +103,58 @@ export default function TeamMatchContainer() {
     setCreateError(null);
     setJoinError(null);
 
-    const uppercaseCode = code.toUpperCase();
-    const targetTeam = teams[uppercaseCode];
+    const uppercaseCode = normalizeTeamCode(code);
+    const targetTeam = findTeamByCode(uppercaseCode);
 
     if (!targetTeam) {
       setJoinError("Team code not found.");
       return;
     }
 
-    const totalMembers = 1 + targetTeam.members.length;
-    if (totalMembers >= 3) {
+    if (targetTeam.membersCount >= targetTeam.maxMembers) {
       setJoinError("This team is already full.");
       return;
     }
 
-    setPendingAction({ type: "join", payload: code });
+    setPendingAction({ type: "join", payload: uppercaseCode });
   };
 
-  const executeJoinTeam = (code: string) => {
-    const uppercaseCode = code.toUpperCase();
-    const targetTeam = teams[uppercaseCode];
-
-    if (targetTeam) {
-      const updatedMembers = [...targetTeam.members, `Vania Carmia ${targetTeam.members.length + 1}`];
-      const updatedTeam = {
-        ...targetTeam,
-        members: updatedMembers,
-      };
-
-      setTeams((prev) => ({ ...prev, [uppercaseCode]: updatedTeam }));
-      setCurrentTeam(updatedTeam);
-      setMode("your_team");
-      setToast({
-        message: `Successfully joined team "${targetTeam.name}"!`,
-        type: "success",
-      });
-    }
+  const executeJoinTeam = async (code: string) => {
+    setIsSubmitting(true);
+    const result = await joinTeamAction(code);
+    setIsSubmitting(false);
     setPendingAction(null);
+
+    if (!result.ok || !result.data) {
+      setJoinError(result.error ?? "Failed to join team.");
+      return;
+    }
+
+    const joinedTeam = result.data;
+    const nextCount = Math.min(MAX_TEAM_MEMBERS, 1 + joinedTeam.members.length);
+    setTeams((prev) =>
+      prev.map((team) =>
+        team.code === joinedTeam.code ? { ...team, membersCount: nextCount } : team,
+      ),
+    );
+    setCurrentTeam(joinedTeam);
+    setMode("your_team");
+    setToast({
+      message: `Successfully joined team "${joinedTeam.name}"!`,
+      type: "success",
+    });
   };
 
   const handleSelectTeam = (code: string) => {
-    const uppercaseCode = code.toUpperCase();
-    const targetTeam = teams[uppercaseCode];
+    const uppercaseCode = normalizeTeamCode(code);
+    const targetTeam = findTeamByCode(uppercaseCode);
 
     if (targetTeam) {
-      const totalMembers = 1 + targetTeam.members.length;
-      if (totalMembers >= 3) {
-        return; // Modal should prevent selecting this, but act as guard
+      if (targetTeam.membersCount >= targetTeam.maxMembers) {
+        return;
       }
 
-      setPendingAction({ type: "join", payload: code });
+      setPendingAction({ type: "join", payload: targetTeam.code });
     }
     setShowAvailability(false);
   };
@@ -145,60 +165,71 @@ export default function TeamMatchContainer() {
     setShowAvailability(true);
   };
 
-  const handleLeaveOrDisband = (code: string) => {
-    const targetTeam = teams[code];
-    if (!targetTeam) return;
+  const handleLeaveOrDisband = () => {
+    if (!currentTeam) return;
 
-    if (targetTeam.leader === "Vania Carmia") {
-      setPendingAction({ type: "disband", payload: code });
-    } else {
-      setPendingAction({ type: "leave", payload: code });
+    setPendingAction({
+      type: currentTeam.isLeader ? "disband" : "leave",
+      payload: currentTeam.code,
+    });
+  };
+
+  const executeLeaveOrDisband = async () => {
+    setIsSubmitting(true);
+    const result = await leaveTeamAction();
+    setIsSubmitting(false);
+    setPendingAction(null);
+
+    if (!result.ok || !result.data) {
+      setToast({
+        message: result.error ?? "Failed to leave team.",
+        type: "error",
+      });
+      return;
     }
-  };
 
-  const executeDisbandTeam = (code: string) => {
-    setTeams((prev) => {
-      const copy = { ...prev };
-      delete copy[code];
-      return copy;
-    });
-    setMode("create_join");
-    setCurrentTeam(null);
-    setPendingAction(null);
-    setToast({
-      message: "Team disbanded successfully.",
-      type: "success",
-    });
-  };
-
-  const executeLeaveTeam = (code: string) => {
-    setTeams((prev) => {
-      const targetTeam = prev[code];
-      if (!targetTeam) return prev;
-
-      const updatedMembers = targetTeam.members.filter(
-        (m) => !m.startsWith("Vania Carmia")
+    const { action, teamCode } = result.data;
+    if (action === "disbanded") {
+      setTeams((prev) => prev.filter((team) => team.code !== teamCode));
+      setToast({
+        message: "Team disbanded successfully.",
+        type: "success",
+      });
+    } else {
+      setTeams((prev) =>
+        prev.map((team) =>
+          team.code === teamCode
+            ? { ...team, membersCount: Math.max(1, team.membersCount - 1) }
+            : team,
+        ),
       );
+      setToast({
+        message: "Left team successfully.",
+        type: "success",
+      });
+    }
 
-      return {
-        ...prev,
-        [code]: {
-          ...targetTeam,
-          members: updatedMembers,
-        },
-      };
-    });
     setMode("create_join");
     setCurrentTeam(null);
-    setPendingAction(null);
-    setToast({
-      message: "Left team successfully.",
-      type: "success",
-    });
   };
 
-  const handleSubmitWork = (updatedTeam: Team) => {
-    setTeams((prev) => ({ ...prev, [updatedTeam.code]: updatedTeam }));
+  const handleSubmitWork = async (updatedTeam: Team) => {
+    setIsSubmitting(true);
+    const result = await updateTeamDetailsAction(
+      updatedTeam.id,
+      updatedTeam.leader,
+      updatedTeam.members,
+    );
+    setIsSubmitting(false);
+
+    if (!result.ok) {
+      setToast({
+        message: result.error ?? "Failed to save team details.",
+        type: "error",
+      });
+      return;
+    }
+
     setMode("create_join");
     setCurrentTeam(null);
     setToast({
@@ -206,6 +237,11 @@ export default function TeamMatchContainer() {
       type: "success",
     });
   };
+
+  const pendingTeamName =
+    pendingAction && pendingAction.type !== "create"
+      ? (findTeamByCode(pendingAction.payload)?.name ?? currentTeam?.name ?? "")
+      : "";
 
   return (
     <div className="relative flex flex-col items-center pb-12">
@@ -242,7 +278,7 @@ export default function TeamMatchContainer() {
                   key={currentTeam.code}
                   team={currentTeam}
                   onSubmit={handleSubmitWork}
-                  onLeaveOrDisband={() => handleLeaveOrDisband(currentTeam.code)}
+                  onLeaveOrDisband={handleLeaveOrDisband}
                 />
               </motion.div>
             )
@@ -276,22 +312,21 @@ export default function TeamMatchContainer() {
             }
             message={
               pendingAction.type === "create"
-                ? `Are you sure you want to create the team "${pendingAction.payload.toUpperCase()}'S TEAM"?`
+                ? `Are you sure you want to create the team "${formatTeamName(pendingAction.payload)}"?`
                 : pendingAction.type === "join"
-                  ? `Are you sure you want to join the team "${teams[pendingAction.payload.toUpperCase()]?.name}" (Code: ${pendingAction.payload.toUpperCase()})?`
+                  ? `Are you sure you want to join the team "${pendingTeamName}" (Code: ${pendingAction.payload.toUpperCase()})?`
                   : pendingAction.type === "disband"
-                    ? `Are you sure you want to disband the team "${teams[pendingAction.payload]?.name}"? This action cannot be undone.`
-                    : `Are you sure you want to leave the team "${teams[pendingAction.payload]?.name}"?`
+                    ? `Are you sure you want to disband the team "${pendingTeamName}"? This action cannot be undone.`
+                    : `Are you sure you want to leave the team "${pendingTeamName}"?`
             }
+            isPending={isSubmitting}
             onConfirm={() => {
               if (pendingAction.type === "create") {
-                executeCreateTeam(pendingAction.payload);
+                void executeCreateTeam(pendingAction.payload);
               } else if (pendingAction.type === "join") {
-                executeJoinTeam(pendingAction.payload);
-              } else if (pendingAction.type === "disband") {
-                executeDisbandTeam(pendingAction.payload);
-              } else if (pendingAction.type === "leave") {
-                executeLeaveTeam(pendingAction.payload);
+                void executeJoinTeam(pendingAction.payload);
+              } else {
+                void executeLeaveOrDisband();
               }
             }}
             onCancel={() => setPendingAction(null)}

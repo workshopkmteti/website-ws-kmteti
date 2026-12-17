@@ -4,6 +4,7 @@ import Mascot from "@/components/Mascot";
 type ConfirmationModalProps = {
   title: string;
   message: string;
+  isPending?: boolean;
   onConfirm: () => void;
   onCancel: () => void;
 };
@@ -11,6 +12,7 @@ type ConfirmationModalProps = {
 export default function ConfirmationModal({
   title,
   message,
+  isPending = false,
   onConfirm,
   onCancel,
 }: ConfirmationModalProps) {
@@ -25,7 +27,7 @@ export default function ConfirmationModal({
       aria-labelledby="confirm-title"
     >
       {/* Click outside to cancel */}
-      <div className="absolute inset-0" onClick={onCancel} aria-hidden="true" />
+      <div className="absolute inset-0" onClick={isPending ? undefined : onCancel} aria-hidden="true" />
 
       {/* Frame container */}
       <motion.div
@@ -56,15 +58,17 @@ export default function ConfirmationModal({
           <div className="flex w-full justify-center gap-4">
             <button
               type="button"
+              disabled={isPending}
               onClick={onCancel}
-              className="h-10 rounded-xl border border-[#ebe6f0]/20 bg-[#1e0339]/40 px-6 font-sans text-sm font-semibold text-[#ebe6f0] transition-colors hover:bg-[#1e0339]/60 hover:border-[#ebe6f0]/40"
+              className="h-10 rounded-xl border border-[#ebe6f0]/20 bg-[#1e0339]/40 px-6 font-sans text-sm font-semibold text-[#ebe6f0] transition-colors hover:bg-[#1e0339]/60 hover:border-[#ebe6f0]/40 disabled:opacity-50"
             >
               Cancel
             </button>
             <button
               type="button"
+              disabled={isPending}
               onClick={onConfirm}
-              className="relative flex h-10 items-center justify-center overflow-hidden rounded-xl bg-gradient-to-b from-[#33488d] to-[#1c0f3e] px-8 font-sans text-sm font-bold tracking-[0.02em] text-[#e6edf4] shadow-[0px_0px_12px_rgba(1,29,62,0.3)] transition-transform hover:scale-[1.02] active:scale-[0.98]"
+              className="relative flex h-10 items-center justify-center overflow-hidden rounded-xl bg-gradient-to-b from-[#33488d] to-[#1c0f3e] px-8 font-sans text-sm font-bold tracking-[0.02em] text-[#e6edf4] shadow-[0px_0px_12px_rgba(1,29,62,0.3)] transition-transform hover:scale-[1.02] active:scale-[0.98] disabled:opacity-50"
             >
               <span className="pointer-events-none absolute inset-0 rounded-[inherit] shadow-[inset_2px_3px_3px_0px_rgba(0,0,0,0.25)]" />
               <span className="relative">Confirm</span>
