@@ -1,21 +1,18 @@
 import { notFound } from "next/navigation";
 import BackLink from "@/components/BackLink";
-import Background from "@/components/Background";
 import Header from "@/components/Header";
 import Mascot from "@/components/Mascot";
+import { LMS_BACKGROUND, LMS_BUTTON, LMS_SURFACE } from "@/components/lms-surfaces";
 import { guidebookPreviewUrl, timeRemaining } from "@/features/competition/summary";
 import { getCompetitionDetail } from "@/lib/queries/competitions";
 
 export const dynamic = "force-dynamic";
 
-const SURFACE_CLASS =
-  "rounded-[20px] border-2 border-[#c6c6c6] bg-gradient-to-b from-[#16012b] to-[#262a50] shadow-[0_4px_10px_0_rgba(0,0,0,0.25)]";
-
-const ACTION_CLASS = `${SURFACE_CLASS} inline-flex w-full items-center justify-center gap-2 bg-[#18022c] bg-none px-5 py-3 font-[family-name:var(--font-quicksand)] text-base font-bold tracking-[0.001em] text-[#e6edf4] transition-colors hover:bg-[#2a0451] sm:w-fit sm:px-6 sm:text-lg lg:px-8 lg:py-3.5 lg:text-2xl`;
+const SURFACE_CLASS = `${LMS_SURFACE} rounded-2xl border shadow-[0_4px_10px_#0004]`;
 
 function ChevronDownIcon() {
   return (
-    <svg viewBox="0 0 24 24" fill="none" className="size-6 shrink-0 lg:size-[27px]" aria-hidden>
+    <svg viewBox="0 0 24 24" fill="none" className="size-5 shrink-0" aria-hidden>
       <path
         d="m6 9 6 6 6-6"
         stroke="currentColor"
@@ -52,42 +49,41 @@ export default async function CompetitionDetailPage({
   if (!competition) notFound();
 
   return (
-    <div className="relative min-h-screen overflow-x-hidden">
-      <Background />
+    <div className={`${LMS_BACKGROUND} relative min-h-screen lg:[&>header]:top-[75px] lg:[&>header]:w-[682px]`}>
       <Header />
 
-      <main className="relative mx-auto flex w-[min(1551px,94%)] flex-col gap-6 pt-24 pb-16 sm:gap-8 sm:pt-32 sm:pb-20 lg:pt-40 lg:pb-24">
+      <main className="relative mx-auto flex w-[calc(100%-24px)] max-w-[1164px] flex-col gap-5 pt-24 pb-16 font-sans sm:w-[calc(100%-48px)] sm:pt-28 lg:pt-[163px] lg:pb-24">
         <BackLink href="/competition" label="Back to competitions" />
 
-        <div className="flex flex-col items-start gap-4 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex flex-col items-start gap-2 sm:gap-3">
-            <h1 className="text-2xl font-bold text-white uppercase sm:text-4xl md:text-5xl lg:text-[64px]">
+        <header className="flex items-center gap-5 lg:mb-10">
+          <div aria-hidden="true" className={`${LMS_SURFACE} hidden h-[147px] w-[156px] shrink-0 rounded-[28px] border-2 lg:block`} />
+          <div className="flex min-w-0 flex-col items-start gap-2">
+            <h1 className="text-3xl leading-tight font-bold wrap-break-word text-white uppercase sm:text-4xl lg:text-5xl">
               {competition.title}
             </h1>
-            <span className="rounded-2xl border border-[#c6c6c6] bg-[#18022c] px-6 py-1.5 text-sm text-[#e6edf4] shadow-[0_4px_10px_0_rgba(0,0,0,0.25)] sm:px-8 sm:py-2 sm:text-base lg:text-xl">
+            <span className={`${SURFACE_CLASS} min-w-24 px-4 py-1 text-center text-sm text-[#e6edf4]`}>
               {competition.status}
             </span>
           </div>
-          <div className="flex items-center gap-6">
-            <Mascot pose="happy" className="hidden w-56 lg:block" />
-          </div>
-        </div>
+        </header>
 
-        <section className="flex flex-col gap-6 rounded-3xl border-2 border-[#c6c6c6] bg-gradient-to-b from-[#16012b] to-[#262a50] px-4 py-6 sm:gap-8 sm:rounded-[30px] sm:px-8 sm:py-8 lg:rounded-[60px] lg:border-4 lg:px-16 lg:py-12">
-          <h2 className="text-center text-xl font-bold text-white sm:text-2xl lg:text-[39px]">
+        <section className={`${LMS_SURFACE} relative flex flex-col gap-5 rounded-3xl border-2 px-4 py-6 sm:px-8 lg:rounded-[44px] lg:border-[3px] lg:px-[42px] lg:pt-6 lg:pb-10`}>
+          <Mascot
+            pose="happy"
+            className="absolute -top-[145px] right-[19%] hidden h-[333px]! w-[255px]! overflow-visible lg:block"
+          />
+          <h2 className="relative text-center text-xl font-bold text-white sm:text-2xl lg:text-[29px]">
             About
           </h2>
 
-          <p
-            className={`${SURFACE_CLASS} px-5 py-4 text-center font-mono text-xs leading-relaxed tracking-[0.4px] text-[#e6edf4] sm:px-8 sm:py-6 sm:text-sm lg:text-xl`}
-          >
+          <p className={`${SURFACE_CLASS} relative px-4 py-3 text-start font-mono text-sm leading-snug wrap-break-word whitespace-pre-wrap text-[#e6edf4] sm:text-base`}>
             {competition.about || "No competition description available."}
           </p>
 
           {competition.guidebookUrl && (
             <details className="group">
               <summary
-                className={`${ACTION_CLASS} cursor-pointer list-none [&::-webkit-details-marker]:hidden`}
+                className={`${LMS_BUTTON} cursor-pointer list-none sm:min-w-[220px] [&::-webkit-details-marker]:hidden`}
               >
                 Open Guidebook
                 <ChevronDownIcon />
@@ -112,18 +108,13 @@ export default async function CompetitionDetailPage({
             </details>
           )}
 
-          <h2
-            className="text-xl text-white sm:text-2xl lg:text-[39px]"
-          >
-            Competition Status
-          </h2>
-
-          <dl
-            className={`${SURFACE_CLASS} mx-auto grid w-full max-w-[698px] grid-cols-[auto_1fr] gap-x-4 gap-y-2 px-5 py-4 text-xs text-[#e6edf4] sm:gap-y-3 sm:px-8 sm:py-6 sm:text-sm lg:gap-y-[18px] lg:text-[25px]`}
-          >
-            <dt>Time remaining :</dt>
-            <dd>{timeRemaining(competition.dueAt)}</dd>
-          </dl>
+          <div className="mx-auto mt-2 w-full max-w-[840px]">
+            <h2 className="mb-3 text-xl text-white sm:text-2xl lg:text-[29px]">Competition Status</h2>
+            <dl className={`${SURFACE_CLASS} mx-auto grid w-full max-w-[525px] gap-x-3 gap-y-1 px-4 py-3 text-sm text-[#e6edf4] sm:grid-cols-[auto_minmax(0,1fr)] sm:px-6 sm:text-base`}>
+              <dt>Time remaining</dt>
+              <dd className="wrap-break-word sm:before:mr-1.5 sm:before:content-[':']">{timeRemaining(competition.dueAt)}</dd>
+            </dl>
+          </div>
         </section>
       </main>
     </div>

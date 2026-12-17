@@ -9,8 +9,8 @@ export default async function CompetitionPage() {
   const [competitions, user] = await Promise.all([getCompetitions(), getCurrentUserSummary()]);
 
   return (
-    <DashboardShell activeHref="/competition" userName={user.name} userRole={user.role}>
-      <CompetitionView competitions={competitions} userName={user.name} />
+    <DashboardShell activeHref="/competition" userName={user.name} userRole={user.role} className="bg-[#333]">
+      <CompetitionView competitions={competitions} />
     </DashboardShell>
   );
 }
