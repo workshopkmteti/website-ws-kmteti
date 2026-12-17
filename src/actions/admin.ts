@@ -1,13 +1,24 @@
 "use server";
 
 import { createSupabaseAdminClient, createSupabaseServerClient } from "@/lib/supabase/server";
-import { sendRegistrationConfirmedEmail } from "@/lib/sendgrid";
+import {
+  sendPaymentRejectedEmail,
+  sendRegistrationConfirmedEmail,
+  sendTrainingCompletedEmail,
+} from "@/lib/sendgrid";
 import {
   archiveBinaryFilesInDrive,
   exportBackupToSheets,
   uploadMaterialToDrive,
 } from "@/lib/google";
-import { isValidMaterialFileSize } from "@/features/lms/eligibility";
+import {
+  TOTAL_SESSIONS,
+  countAbsences,
+  isCertificateEligible,
+  isValidMaterialFileSize,
+} from "@/features/lms/eligibility";
+import { programLabel } from "@/features/programs/label";
+import { unwrapRelation } from "@/utils/relation";
 import type { ActionResult, DeletableTable, PaymentApprovalStatus } from "@/types/backend";
 
 async function requireAdmin(): Promise<{ userId: string } | { error: string }> {
@@ -35,17 +46,73 @@ async function requireAdmin(): Promise<{ userId: string } | { error: string }> {
   return { userId: user.id };
 }
 
+type EmailTemplate = "registration_confirmed" | "payment_rejected" | "refund_and_certificate";
+type EmailStatus = "sent" | "failed" | "skipped";
+
+const MAX_REFUND_PROOF_SIZE_BYTES = 1024 * 1024;
+const ALLOWED_REFUND_PROOF_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
+const ATTENDANCE_CONFLICT_TARGET = "registration_id,session_number";
+
+type AdminClient = ReturnType<typeof createSupabaseAdminClient>;
+
+async function logEmail(
+  admin: AdminClient,
+  entry: {
+    registrationId: string;
+    recipientEmail: string;
+    template: EmailTemplate;
+    status: "sent" | "failed";
+    errorMessage?: string;
+  },
+): Promise<void> {
+  await admin.from("email_logs").insert({
+    registration_id: entry.registrationId,
+    recipient_email: entry.recipientEmail,
+    template: entry.template,
+    status: entry.status,
+    error_message: entry.errorMessage ?? null,
+  });
+}
+
+async function deliverLoggedEmail(
+  admin: AdminClient,
+  entry: { registrationId: string; recipientEmail: string; template: EmailTemplate },
+  send: () => Promise<unknown>,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  try {
+    await send();
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Pengiriman email gagal.";
+    await logEmail(admin, { ...entry, status: "failed", errorMessage: message });
+    return { ok: false, error: message };
+  }
+
+  await logEmail(admin, { ...entry, status: "sent" });
+  return { ok: true };
+}
+
+async function findProgramByLabel(admin: AdminClient, label: string) {
+  const { data: programs } = await admin.from("programs").select("tag, title, whatsapp_group_url");
+  return programs?.find((program) => programLabel(program) === label) ?? null;
+}
+
 export async function verifyPaymentAction(
   registrationId: string,
   status: PaymentApprovalStatus,
-): Promise<ActionResult> {
+  rejectionReason?: string,
+): Promise<ActionResult<{ emailStatus: EmailStatus }>> {
   const gate = await requireAdmin();
   if ("error" in gate) return { ok: false, error: gate.error };
 
+  const reason = rejectionReason?.trim() ?? "";
+  if (status === "rejected" && !reason) {
+    return { ok: false, error: "Alasan penolakan wajib diisi." };
+  }
+
   const admin = createSupabaseAdminClient();
-  const { data: reg, error } = await admin
+  const { data: registration, error } = await admin
     .from("registrations")
-    .update({ payment_status: status })
+    .update({ payment_status: status, rejection_reason: status === "rejected" ? reason : null })
     .eq("id", registrationId)
     .select("user_id, program_title")
     .single();
@@ -54,28 +121,55 @@ export async function verifyPaymentAction(
     return { ok: false, error: error.message };
   }
 
-  if (status === "approved" && reg?.user_id) {
-    const { data: participant } = await admin
-      .from("profiles")
-      .select("email, full_name")
-      .eq("id", reg.user_id)
-      .single();
-
-    if (participant?.email) {
-      try {
-        await sendRegistrationConfirmedEmail({
-          to: participant.email,
-          participantName: participant.full_name || "Peserta",
-          programTitle: reg.program_title || "Workshop KMTETI",
-          whatsappGroupUrl: process.env.DEFAULT_WHATSAPP_GROUP_URL ?? "https://chat.whatsapp.com/",
-        });
-      } catch {
-        // Email delivery is skipped gracefully until SMTP/SendGrid credentials are configured.
-      }
-    }
+  if (status === "pending" || !registration?.user_id) {
+    return { ok: true, data: { emailStatus: "skipped" } };
   }
 
-  return { ok: true };
+  const { data: participant } = await admin
+    .from("profiles")
+    .select("email, full_name")
+    .eq("id", registration.user_id)
+    .single();
+
+  if (!participant?.email) {
+    return { ok: true, data: { emailStatus: "skipped" } };
+  }
+
+  const participantName = participant.full_name || "Peserta";
+  const programTitle = registration.program_title || "Workshop KMTETI";
+  const logEntry = {
+    registrationId,
+    recipientEmail: participant.email,
+    template: status === "approved" ? ("registration_confirmed" as const) : ("payment_rejected" as const),
+  };
+
+  if (status === "rejected") {
+    const delivery = await deliverLoggedEmail(admin, logEntry, () =>
+      sendPaymentRejectedEmail({ to: participant.email, participantName, programTitle, reason }),
+    );
+    return { ok: true, data: { emailStatus: delivery.ok ? "sent" : "failed" } };
+  }
+
+  const program = await findProgramByLabel(admin, registration.program_title);
+  const whatsappGroupUrl = program?.whatsapp_group_url?.trim();
+  if (!whatsappGroupUrl) {
+    await logEmail(admin, {
+      ...logEntry,
+      status: "failed",
+      errorMessage: "Link grup WhatsApp program belum diisi.",
+    });
+    return { ok: true, data: { emailStatus: "skipped" } };
+  }
+
+  const delivery = await deliverLoggedEmail(admin, logEntry, () =>
+    sendRegistrationConfirmedEmail({
+      to: participant.email,
+      participantName,
+      programTitle,
+      whatsappGroupUrl,
+    }),
+  );
+  return { ok: true, data: { emailStatus: delivery.ok ? "sent" : "failed" } };
 }
 
 export async function recordAttendanceAction(
@@ -86,19 +180,128 @@ export async function recordAttendanceAction(
   const gate = await requireAdmin();
   if ("error" in gate) return { ok: false, error: gate.error };
 
-  if (sessionNumber < 1 || sessionNumber > 6) {
-    return { ok: false, error: "Nomor sesi harus 1 sampai 6." };
+  if (sessionNumber < 1 || sessionNumber > TOTAL_SESSIONS) {
+    return { ok: false, error: `Nomor sesi harus 1 sampai ${TOTAL_SESSIONS}.` };
   }
 
   const admin = createSupabaseAdminClient();
-  const { error } = await admin.from("attendance_records").upsert({
-    registration_id: registrationId,
-    session_number: sessionNumber,
-    present,
-  });
+  const { error } = await admin
+    .from("attendance_records")
+    .upsert(
+      { registration_id: registrationId, session_number: sessionNumber, present },
+      { onConflict: ATTENDANCE_CONFLICT_TARGET },
+    );
 
   if (error) {
     return { ok: false, error: error.message };
+  }
+
+  return { ok: true };
+}
+
+export async function markAllPresentAction(registrationId: string): Promise<ActionResult> {
+  const gate = await requireAdmin();
+  if ("error" in gate) return { ok: false, error: gate.error };
+
+  const admin = createSupabaseAdminClient();
+  const rows = Array.from({ length: TOTAL_SESSIONS }, (_, index) => ({
+    registration_id: registrationId,
+    session_number: index + 1,
+    present: true,
+  }));
+  const { error } = await admin
+    .from("attendance_records")
+    .upsert(rows, { onConflict: ATTENDANCE_CONFLICT_TARGET });
+
+  if (error) {
+    return { ok: false, error: error.message };
+  }
+
+  return { ok: true };
+}
+
+export async function sendRefundAndCertificateAction(formData: FormData): Promise<ActionResult> {
+  const gate = await requireAdmin();
+  if ("error" in gate) return { ok: false, error: gate.error };
+
+  const registrationId = String(formData.get("registrationId") ?? "").trim();
+  const proof = formData.get("proof");
+
+  if (!registrationId) {
+    return { ok: false, error: "Pendaftaran tidak ditemukan." };
+  }
+  if (!(proof instanceof File) || proof.size === 0) {
+    return { ok: false, error: "Bukti pengembalian commitment fee wajib diunggah." };
+  }
+  if (proof.size > MAX_REFUND_PROOF_SIZE_BYTES) {
+    return { ok: false, error: "Ukuran bukti pengembalian maksimal 1 MB." };
+  }
+  if (!ALLOWED_REFUND_PROOF_TYPES.has(proof.type)) {
+    return { ok: false, error: "Bukti pengembalian harus berupa gambar JPG, PNG, atau WebP." };
+  }
+
+  const admin = createSupabaseAdminClient();
+  const { data: registration } = await admin
+    .from("registrations")
+    .select(
+      "id, program_title, refund_notified_at, profiles(full_name, email), attendance_records(present), final_projects(id)",
+    )
+    .eq("id", registrationId)
+    .single();
+
+  if (!registration) {
+    return { ok: false, error: "Pendaftaran tidak ditemukan." };
+  }
+
+  const participant = unwrapRelation(registration.profiles) as { full_name?: string; email?: string } | null;
+  const finalProjectSubmitted = (registration.final_projects ?? []).length > 0;
+  if (!isCertificateEligible(finalProjectSubmitted, countAbsences(registration.attendance_records))) {
+    return { ok: false, error: "Peserta belum memenuhi syarat sertifikat." };
+  }
+  if (registration.refund_notified_at) {
+    return { ok: false, error: "Notifikasi pengembalian sudah dikirim." };
+  }
+  if (!participant?.email) {
+    return { ok: false, error: "Email peserta tidak ditemukan." };
+  }
+
+  const safeName = proof.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+  const storagePath = `${registrationId}/${Date.now()}-${safeName}`;
+  const proofBytes = Buffer.from(await proof.arrayBuffer());
+  const { error: uploadError } = await admin.storage
+    .from("refund_proofs")
+    .upload(storagePath, proofBytes, { contentType: proof.type, upsert: false });
+
+  if (uploadError) {
+    return { ok: false, error: uploadError.message };
+  }
+
+  const delivery = await deliverLoggedEmail(
+    admin,
+    { registrationId, recipientEmail: participant.email, template: "refund_and_certificate" },
+    () =>
+      sendTrainingCompletedEmail({
+        to: participant.email as string,
+        participantName: participant.full_name || "Peserta",
+        programTitle: registration.program_title,
+        refundProofBase64: proofBytes.toString("base64"),
+        refundProofFilename: proof.name,
+        refundProofContentType: proof.type,
+        certificateUrl: `${process.env.NEXT_PUBLIC_APP_URL ?? ""}/certificate`,
+      }),
+  );
+
+  if (!delivery.ok) {
+    return { ok: false, error: `Email gagal terkirim: ${delivery.error}` };
+  }
+
+  const { error: updateError } = await admin
+    .from("registrations")
+    .update({ refund_proof_path: storagePath, refund_notified_at: new Date().toISOString() })
+    .eq("id", registrationId);
+
+  if (updateError) {
+    return { ok: false, error: updateError.message };
   }
 
   return { ok: true };
