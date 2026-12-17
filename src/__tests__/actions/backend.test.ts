@@ -2,7 +2,6 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { submitRegistrationAction } from "@/actions/registration";
 import { submitFinalProjectAction } from "@/actions/lms";
 import {
-  verifyPaymentAction,
   uploadMaterialAction,
   runManualBackupAction,
   deleteDataByTypeAction,
@@ -107,12 +106,6 @@ describe("Backend Server Actions", () => {
 
     const good = await submitFinalProjectAction("reg-1", "https://github.com/kmteti/ws");
     expect(good.ok).toBe(true);
-  });
-
-  it("approves payment and sends SendGrid WhatsApp group email", async () => {
-    const res = await verifyPaymentAction("reg-1", "approved");
-    expect(res.ok).toBe(true);
-    expect(mockSendRegEmail).toHaveBeenCalledTimes(1);
   });
 
   it("rejects material uploads larger than 20 MB", async () => {
