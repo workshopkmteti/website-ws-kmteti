@@ -1,5 +1,6 @@
 import { useState } from "react";
 import Mascot from "@/components/Mascot";
+import { validateTeamCode, validateTeamName } from "../logic";
 
 type CreateJoinViewProps = {
   onCreateTeam: (name: string) => void;
@@ -23,38 +24,24 @@ export default function CreateJoinView({
 
   const handleCreateSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const trimmed = teamName.trim();
-    if (!trimmed) {
-      setNameError("Team name cannot be empty.");
-      return;
-    }
-    if (trimmed.length < 3 || trimmed.length > 25) {
-      setNameError("Team name must be between 3 and 25 characters.");
-      return;
-    }
-    const nameRegex = /^[a-zA-Z0-9\s-]+$/;
-    if (!nameRegex.test(trimmed)) {
-      setNameError("Team name can only contain letters, numbers, spaces, and dashes.");
+    const error = validateTeamName(teamName);
+    if (error) {
+      setNameError(error);
       return;
     }
     setNameError(null);
-    onCreateTeam(trimmed);
+    onCreateTeam(teamName.trim());
   };
 
   const handleJoinSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const trimmed = teamCode.trim();
-    if (!trimmed) {
-      setCodeError("Team code cannot be empty.");
-      return;
-    }
-    const codeRegex = /^[a-zA-Z]{3}\d{3}$/;
-    if (!codeRegex.test(trimmed)) {
-      setCodeError("Team code must be 3 letters followed by 3 numbers (e.g. ABC123).");
+    const error = validateTeamCode(teamCode);
+    if (error) {
+      setCodeError(error);
       return;
     }
     setCodeError(null);
-    onJoinTeam(trimmed);
+    onJoinTeam(teamCode.trim());
   };
 
   const handleNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {

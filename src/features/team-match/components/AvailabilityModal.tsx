@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
 import Mascot from "@/components/Mascot";
-import { type Team } from "../types";
+import { type AvailableTeam } from "../types";
 
 type AvailabilityModalProps = {
-  teams: Record<string, Team>;
+  teams: AvailableTeam[];
   onClose: () => void;
   onSelectTeam: (code: string) => void;
 };
@@ -16,15 +16,12 @@ export default function AvailabilityModal({
 }: AvailabilityModalProps) {
   const [selectedCode, setSelectedCode] = useState<string | null>(null);
 
-  // Get list of teams sorted by code, filtering out test-only codes if needed or showing all.
-  // We sort them so they appear consistently.
-  const teamsList = Object.values(teams).sort((a, b) => a.code.localeCompare(b.code));
+  const teamsList = [...teams].sort((a, b) => a.code.localeCompare(b.code));
 
   const handleNext = () => {
     if (selectedCode) {
       onSelectTeam(selectedCode);
     } else {
-      // Default to close if nothing selected
       onClose();
     }
   };
@@ -69,38 +66,47 @@ export default function AvailabilityModal({
 
           {/* Teams List */}
           <div className="relative z-10 flex flex-col gap-3 max-h-[300px] overflow-y-auto pr-1">
-            {teamsList.map((team) => {
-              const isSelected = selectedCode === team.code;
-              const membersCount = 1 + team.members.length;
-              const isFull = membersCount >= 3;
+            {teamsList.length === 0 ? (
+              <div className="rounded-2xl border border-[#ebe6f0]/15 bg-[#1e0339]/40 px-5 py-8 text-center">
+                <p className="font-sans text-sm text-[#c1b2d0]">
+                  No teams available yet. Create a team to get started.
+                </p>
+              </div>
+            ) : (
+              teamsList.map((team) => {
+                const isSelected = selectedCode === team.code;
+                const isFull = team.membersCount >= team.maxMembers;
 
-              return (
-                <button
-                  key={team.code}
-                  type="button"
-                  disabled={isFull}
-                  onClick={() => setSelectedCode(team.code)}
-                  className={`flex w-full items-center justify-between rounded-2xl border px-5 py-4 text-left transition-all outline-none ${
-                    isFull
-                      ? "border-[#ebe6f0]/10 bg-[#1e0339]/20 opacity-50 cursor-not-allowed"
-                      : isSelected
-                      ? "border-[#89C43E] bg-[#89C43E]/10 shadow-[0_0_12px_rgba(137,196,62,0.25)]"
-                      : "border-[#ebe6f0]/20 bg-[#1e0339]/50 hover:border-[#ebe6f0]/40"
-                  }`}
-                >
-                  <span className="font-sans text-sm font-medium text-[#ebe6f0] sm:text-base">
-                    Team <span className="font-mono text-[#c1b2d0]">(Code: {team.code})</span>
-                  </span>
-                  <span className={`rounded-full border px-3 py-1 font-mono text-xs font-bold ${
-                    isFull
-                      ? "bg-red-500/20 border-red-500/30 text-red-400"
-                      : "bg-[#1e0339]/80 border-[#ebe6f0]/10 text-[#c1b2d0]"
-                  }`}>
-                    {membersCount}/3 {isFull && "Full"}
-                  </span>
-                </button>
-              );
-            })}
+                return (
+                  <button
+                    key={team.code}
+                    type="button"
+                    disabled={isFull}
+                    onClick={() => setSelectedCode(team.code)}
+                    className={`flex w-full items-center justify-between rounded-2xl border px-5 py-4 text-left transition-all outline-none ${
+                      isFull
+                        ? "border-[#ebe6f0]/10 bg-[#1e0339]/20 opacity-50 cursor-not-allowed"
+                        : isSelected
+                        ? "border-[#89C43E] bg-[#89C43E]/10 shadow-[0_0_12px_rgba(137,196,62,0.25)]"
+                        : "border-[#ebe6f0]/20 bg-[#1e0339]/50 hover:border-[#ebe6f0]/40"
+                    }`}
+                  >
+                    <span className="font-sans text-sm font-medium text-[#ebe6f0] sm:text-base">
+                      Team <span className="font-mono text-[#c1b2d0]">(Code: {team.code})</span>
+                    </span>
+                    <span
+                      className={`rounded-full border px-3 py-1 font-mono text-xs font-bold ${
+                        isFull
+                          ? "bg-red-500/20 border-red-500/30 text-red-400"
+                          : "bg-[#1e0339]/80 border-[#ebe6f0]/10 text-[#c1b2d0]"
+                      }`}
+                    >
+                      {team.membersCount}/{team.maxMembers} {isFull && "Full"}
+                    </span>
+                  </button>
+                );
+              })
+            )}
           </div>
 
           {/* Next Button */}

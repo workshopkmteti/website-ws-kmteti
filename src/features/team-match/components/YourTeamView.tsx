@@ -136,7 +136,7 @@ export default function YourTeamView({
               onClick={onLeaveOrDisband}
               className="h-11 w-full sm:w-auto rounded-xl border border-red-500/30 bg-red-500/10 px-8 font-sans text-sm font-bold tracking-[0.02em] text-red-400 transition-transform hover:scale-[1.02] active:scale-[0.98]"
             >
-              {team.leader === "Vania Carmia" ? "Disband Team" : "Leave Team"}
+              {team.isLeader ? "Disband Team" : "Leave Team"}
             </button>
             <button
               type="submit"
