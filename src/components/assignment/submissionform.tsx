@@ -1,8 +1,10 @@
 "use client";
 
+import { Plus, Send } from "lucide-react";
 import { useActionState, useState } from "react";
 import { submitAssignmentAction } from "@/actions/assignments";
 import type { assignmentAvailability } from "@/features/assignments/availability";
+import { LMS_BUTTON } from "@/components/lms-surfaces";
 import type { ActionResult } from "@/types/backend";
 
 type Props = {
@@ -10,26 +12,6 @@ type Props = {
   availability: ReturnType<typeof assignmentAvailability>;
   submissionUrl: string | null;
 };
-
-function UploadIcon() {
-  return (
-    <svg
-      width="30"
-      height="30"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M12 16V4" />
-      <path d="m7 9 5-5 5 5" />
-      <path d="M4 16v4h16v-4" />
-    </svg>
-  );
-}
 
 export default function AssignmentSubmissionForm({ assignmentId, availability, submissionUrl }: Props) {
   const [url, setUrl] = useState(submissionUrl ?? "");
@@ -39,36 +21,41 @@ export default function AssignmentSubmissionForm({ assignmentId, availability, s
   );
 
   return (
-    <section className="mt-6">
-      <h2 className="mb-2 text-xl font-semibold sm:text-2xl">Submit Your Work</h2>
+    <section className="relative mt-5">
+      <h2 className={`${LMS_BUTTON} cursor-default hover:bg-[#17022c]/75 sm:min-w-[220px]`}>
+        Submit Your Work
+        <Send aria-hidden="true" className="size-4" />
+      </h2>
       {availability === "open" ? (
-        <form action={submit}>
-          <p className="mb-4 text-sm text-[#A99AB8] sm:text-base">
+        <form action={submit} className="mx-auto mt-3 max-w-[840px]">
+          <p className="my-3 text-sm text-[#e6edf4] sm:text-base">
             Enter a Google Drive, YouTube, or GitHub link for your completed assignment.
           </p>
-          <label className="flex min-h-[150px] w-full flex-col items-center justify-center rounded-2xl border border-[#C6C6C6]/70 bg-gradient-to-r from-[#C6B4CE] to-[#5E3786] px-5 py-6 text-center text-white sm:min-h-[170px]">
-            <UploadIcon />
-            <span className="mt-3 text-sm font-medium sm:text-base">Assignment link</span>
-            <input
-              type="url"
-              name="submissionUrl"
-              value={url}
-              onChange={(event) => setUrl(event.target.value)}
-              required
-              className="mt-2 w-full min-w-0 rounded-xl border border-[#5E3786] bg-[#17022C]/65 px-4 py-2 text-sm text-white focus-visible:outline-2 focus-visible:outline-white"
-            />
-          </label>
+          <div className="rounded-2xl bg-linear-to-r from-[#c6c6c6] to-[#5e3786] p-3 sm:p-5">
+            <label className="flex min-h-[154px] w-full flex-col items-center justify-center gap-2 rounded-2xl border border-white/40 bg-white/10 px-3 py-4 text-center sm:min-h-[168px] sm:px-6">
+              <Plus aria-hidden="true" className="size-7 text-[#17022c]" />
+              <span className="text-sm font-semibold text-[#17022c] sm:text-base">Assignment link</span>
+              <input
+                type="url"
+                name="submissionUrl"
+                value={url}
+                onChange={(event) => setUrl(event.target.value)}
+                required
+                className="min-h-10 w-full min-w-0 rounded-xl border border-white/60 bg-[#17022c] px-3 py-2 text-sm text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+              />
+            </label>
+          </div>
           <button
             type="submit"
             disabled={pending || !url.trim()}
-            className="mt-4 rounded-xl border border-[#5E3786] bg-[#2A3559]/65 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#5E3786]/40 disabled:cursor-not-allowed disabled:border-[#5E3786]/50 disabled:bg-[#2A3559]/35 disabled:text-[#A99AB8] sm:text-base"
+            className={`${LMS_BUTTON} mt-3 disabled:cursor-not-allowed disabled:opacity-60`}
           >
             {pending ? "Saving…" : "Submit Your Work"}
           </button>
         </form>
       ) : (
         <>
-          <p className="mb-4 text-sm text-[#A99AB8] sm:text-base">
+          <p className="my-3 text-sm text-[#e6edf4] sm:text-base">
             {availability === "upcoming" ? "Submissions have not opened yet." : "The submission deadline has passed."}
           </p>
           {submissionUrl && (
@@ -76,7 +63,7 @@ export default function AssignmentSubmissionForm({ assignmentId, availability, s
               href={submissionUrl}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-[#5E3786] bg-[#17022C]/50 px-4 py-2 text-sm text-[#E0D7E8] transition hover:bg-[#5E3786]/25"
+              className={LMS_BUTTON}
             >
               View submitted work
             </a>
