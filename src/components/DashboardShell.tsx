@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from "react";
 import Sidebar from "./Sidebar";
 import Topbar from "./Topbar";
+import { getInitials } from "@/utils/initials";
 
 type DashboardShellProps = {
   activeHref: string;
@@ -20,12 +21,7 @@ export default function DashboardShell({
   children,
 }: DashboardShellProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const userInitial = userName
-    .split(" ")
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((p) => p[0].toUpperCase())
-    .join("") || "JD";
+  const userInitial = getInitials(userName);
 
   return (
     <div className="dashboard-layout">

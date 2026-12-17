@@ -1,67 +1,74 @@
 "use client";
 
-import { useState } from "react";
-import { saveProfileAction } from "@/actions/profile";
+import { useState, useTransition } from "react";
+import { changePasswordAction, saveProfileAction } from "@/actions/profile";
 import DashboardShell from "@/components/DashboardShell";
 import ProfileHeader from "@/components/profile/ProfileHeader";
 import SectionCard from "@/components/profile/SectionCard";
 import InputField from "@/components/profile/InputField";
 import SaveButton from "@/components/profile/SaveButton";
 import PasswordButton from "@/components/profile/PasswordButton";
-import { DUMMY_USER, PERSONAL_FIELDS, ACADEMIC_FIELDS } from "@/data/profile";
+import { PERSONAL_FIELDS, ACADEMIC_FIELDS } from "@/data/profile";
+import { getInitials } from "@/utils/initials";
+import type { UserProfileData } from "@/types/profile";
 
 type ProfileClientProps = {
-  initialProfile: {
-    fullName: string;
-    email: string;
-    phone: string;
-    nim: string;
-    role: string;
-  };
+  initialProfile: UserProfileData;
 };
 
-export default function ProfileClient({ initialProfile }: ProfileClientProps) {
-  const [form, setForm] = useState({
-    fullName: initialProfile.fullName || DUMMY_USER.fullName,
-    email: initialProfile.email || DUMMY_USER.email,
-    phone: initialProfile.phone || DUMMY_USER.phone,
-    university: DUMMY_USER.university,
-    major: DUMMY_USER.major,
-    batch: initialProfile.nim || DUMMY_USER.batch,
-    password: DUMMY_USER.password,
-  });
+type ProfileForm = Pick<
+  UserProfileData,
+  "fullName" | "email" | "phone" | "nim" | "university" | "major" | "batch"
+>;
 
+export default function ProfileClient({ initialProfile }: ProfileClientProps) {
+  const [form, setForm] = useState<ProfileForm>({
+    fullName: initialProfile.fullName,
+    email: initialProfile.email,
+    phone: initialProfile.phone,
+    nim: initialProfile.nim,
+    university: initialProfile.university,
+    major: initialProfile.major,
+    batch: initialProfile.batch,
+  });
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [, startTransition] = useTransition();
 
-  const update =
-    (key: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) => {
-      setForm((prev) => ({ ...prev, [key]: e.target.value }));
-    };
+  const update = (key: keyof ProfileForm) => (e: React.ChangeEvent<HTMLInputElement>) => {
+    setForm((prev) => ({ ...prev, [key]: e.target.value }));
+  };
 
-  const handleSave = async () => {
-    setStatusMessage(null);
-    setErrorMessage(null);
+  const report = (result: { ok: boolean; error?: string }, successMessage: string) => {
+    setStatusMessage(result.ok ? successMessage : null);
+    setErrorMessage(result.ok ? null : (result.error ?? "Terjadi kesalahan."));
+  };
+
+  const handleSave = () => {
     const formData = new FormData();
-    formData.append("fullName", form.fullName);
-    formData.append("phone", form.phone);
-    formData.append("nim", form.batch);
+    (Object.keys(form) as Array<keyof ProfileForm>).forEach((key) => formData.append(key, form[key]));
 
-    const res = await saveProfileAction(formData);
-    if (!res.ok) {
-      setErrorMessage(res.error ?? "Gagal menyimpan profil.");
-      return;
-    }
-    setStatusMessage("Profil berhasil disimpan.");
+    startTransition(async () => {
+      report(await saveProfileAction(formData), "Profil berhasil disimpan.");
+    });
+  };
+
+  const handleChangePassword = () => {
+    startTransition(async () => {
+      const result = await changePasswordAction(newPassword, confirmPassword);
+      report(result, "Password berhasil diubah.");
+      if (result.ok) {
+        setNewPassword("");
+        setConfirmPassword("");
+      }
+    });
   };
 
   return (
-    <DashboardShell
-      activeHref="/profile"
-      userName={form.fullName}
-      userRole={initialProfile.role}
-    >
+    <DashboardShell activeHref="/profile" userName={form.fullName} userRole={initialProfile.role}>
       <div className="relative">
         <div className="pointer-events-none absolute inset-0">
           <div className="absolute -left-32 top-10 h-72 w-72 rounded-full bg-purple-600/30 blur-3xl" />
@@ -71,16 +78,10 @@ export default function ProfileClient({ initialProfile }: ProfileClientProps) {
         <div className="relative mx-auto flex w-full max-w-3xl flex-col gap-5">
           <ProfileHeader
             user={{
-              ...DUMMY_USER,
               name: form.fullName,
-              initials:
-                form.fullName
-                  .split(" ")
-                  .filter(Boolean)
-                  .slice(0, 2)
-                  .map((p) => p[0].toUpperCase())
-                  .join("") || "JD",
+              initials: getInitials(form.fullName),
               university: form.university,
+              badges: initialProfile.badges,
             }}
           />
 
@@ -93,6 +94,7 @@ export default function ProfileClient({ initialProfile }: ProfileClientProps) {
                   type={field.type}
                   value={form[field.key]}
                   onChange={update(field.key)}
+                  readOnly={field.key === "email"}
                 />
               ))}
             </div>
@@ -115,10 +117,16 @@ export default function ProfileClient({ initialProfile }: ProfileClientProps) {
           <SectionCard title="KEAMANAN">
             <div className="space-y-4">
               <InputField
-                label="Password"
+                label="Password Baru"
                 type={showPassword ? "text" : "password"}
-                value={form.password}
-                onChange={update("password")}
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+              />
+              <InputField
+                label="Konfirmasi Password Baru"
+                type={showPassword ? "text" : "password"}
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
               />
 
               <div className="flex flex-wrap gap-3">
@@ -126,7 +134,7 @@ export default function ProfileClient({ initialProfile }: ProfileClientProps) {
                   {showPassword ? "Sembunyikan" : "Lihat Password"}
                 </PasswordButton>
 
-                <PasswordButton>Ubah Password</PasswordButton>
+                <PasswordButton onClick={handleChangePassword}>Ubah Password</PasswordButton>
               </div>
             </div>
           </SectionCard>
@@ -137,7 +145,7 @@ export default function ProfileClient({ initialProfile }: ProfileClientProps) {
             </p>
           )}
           {statusMessage && (
-            <p className="text-center font-mono text-xs text-[#10b981]">
+            <p role="status" className="text-center font-mono text-xs text-[#10b981]">
               {statusMessage}
             </p>
           )}
