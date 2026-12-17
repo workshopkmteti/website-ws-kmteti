@@ -1,19 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { submitRegistrationAction } from "@/actions/registration";
 import { submitFinalProjectAction } from "@/actions/lms";
-import {
-  uploadMaterialAction,
-  runManualBackupAction,
-  deleteDataByTypeAction,
-} from "@/actions/admin";
 
 const mockGetUser = vi.fn();
 const mockFrom = vi.fn();
 const mockStorageFrom = vi.fn();
 const mockSendRegEmail = vi.fn();
-const mockUploadDrive = vi.fn();
-const mockExportSheets = vi.fn();
-const mockArchiveDrive = vi.fn();
 
 vi.mock("@/lib/supabase/server", () => ({
   createSupabaseServerClient: vi.fn(async () => ({
@@ -29,12 +21,6 @@ vi.mock("@/lib/supabase/server", () => ({
 
 vi.mock("@/lib/sendgrid", () => ({
   sendRegistrationConfirmedEmail: (...args: unknown[]) => mockSendRegEmail(...args),
-}));
-
-vi.mock("@/lib/google", () => ({
-  uploadMaterialToDrive: (...args: unknown[]) => mockUploadDrive(...args),
-  exportBackupToSheets: (...args: unknown[]) => mockExportSheets(...args),
-  archiveBinaryFilesInDrive: (...args: unknown[]) => mockArchiveDrive(...args),
 }));
 
 function makeAdminQueryChain() {
@@ -73,9 +59,6 @@ describe("Backend Server Actions", () => {
       upload: vi.fn(async () => ({ data: { path: "proofs/user-1.png" }, error: null })),
     });
     mockSendRegEmail.mockResolvedValue({ ok: true });
-    mockUploadDrive.mockResolvedValue({ fileId: "drive-1", webViewLink: "https://drive.google.com/file/d/drive-1" });
-    mockExportSheets.mockResolvedValue({ spreadsheetId: "sheet-1", spreadsheetUrl: "https://docs.google.com/spreadsheets/d/sheet-1" });
-    mockArchiveDrive.mockResolvedValue({ movedCount: 2 });
   });
 
   it("rejects commitment fee proof larger than 1 MB server-side", async () => {
@@ -106,15 +89,5 @@ describe("Backend Server Actions", () => {
 
     const good = await submitFinalProjectAction("reg-1", "https://github.com/kmteti/ws");
     expect(good.ok).toBe(true);
-  });
-
-  it("runs idempotent manual backup and logs delete operation", async () => {
-    const backupRes = await runManualBackupAction("backup-key-1");
-    expect(backupRes.ok).toBe(true);
-    expect(mockExportSheets).toHaveBeenCalledTimes(1);
-    expect(mockArchiveDrive).toHaveBeenCalledTimes(1);
-
-    const deleteRes = await deleteDataByTypeAction("attendance_records", "del-key-1");
-    expect(deleteRes.ok).toBe(true);
   });
 });

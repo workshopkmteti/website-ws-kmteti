@@ -22,7 +22,15 @@ import {
 } from "@/features/lms/eligibility";
 import { programLabel } from "@/features/programs/label";
 import { unwrapRelation } from "@/utils/relation";
-import type { ActionResult, DeletableTable, PaymentApprovalStatus } from "@/types/backend";
+import {
+  downloadBackupProof,
+  readBackupData,
+  readProofPaths,
+  spreadsheetLink,
+  type ProofPaths,
+} from "@/lib/queries/admin-backup";
+import { isBackupDeleteTarget, type BackupDeleteTarget, type BackupOperationStatus } from "@/features/admin/backup";
+import type { ActionResult, PaymentApprovalStatus } from "@/types/backend";
 
 type EmailTemplate = "registration_confirmed" | "payment_rejected" | "refund_and_certificate";
 type EmailStatus = "sent" | "failed" | "skipped";
@@ -341,118 +349,131 @@ export async function uploadMaterialAction(formData: FormData): Promise<ActionRe
   return { ok: true };
 }
 
+type BackupOperationMetadata = {
+  spreadsheetUrl?: string;
+  spreadsheetId?: string;
+  movedCount?: number;
+  uploadedCount?: number;
+  proofs?: ProofPaths;
+};
+
+type BackupOperation = {
+  id: string;
+  created_at: string;
+  started_at: string;
+  status: BackupOperationStatus;
+  metadata: BackupOperationMetadata;
+};
+
+async function updateBackupOperation(
+  admin: AdminClient,
+  operation: BackupOperation,
+  values: { status?: BackupOperationStatus; completed_at?: string; metadata?: BackupOperationMetadata },
+) {
+  const { error } = await admin.from("admin_logs")
+    .update(values)
+    .eq("id", operation.id)
+    .eq("started_at", operation.started_at)
+    .eq("status", "running")
+    .select("id")
+    .single();
+  if (error) throw new Error(error.message);
+}
+
+async function runAuditedOperation(
+  idempotencyKey: string,
+  action: "backup" | "delete",
+  target: BackupDeleteTarget | "all",
+  execute?: (admin: AdminClient, operation: BackupOperation) => Promise<BackupOperationMetadata>,
+): Promise<ActionResult<BackupOperationMetadata>> {
+  if (typeof idempotencyKey !== "string" || !idempotencyKey.trim() || idempotencyKey.length > 128) {
+    return { ok: false, error: "Kunci operasi tidak valid." };
+  }
+
+  const gate = await requireAdmin();
+  if ("error" in gate) return { ok: false, error: gate.error };
+
+  const admin = createSupabaseAdminClient();
+  const failure = action === "backup" ? "Backup gagal." : "Penghapusan gagal.";
+  const { data, error } = await admin.rpc("begin_admin_backup_operation", {
+    p_key: idempotencyKey,
+    p_actor: gate.userId,
+    p_action: action,
+    p_target: target,
+  });
+  if (error || !data) return { ok: false, error: error?.code === "P0001" ? error.message : failure };
+
+  const operation = data as BackupOperation;
+  if (operation.status === "succeeded" || operation.status === "legacy") {
+    revalidatePath("/admin");
+    return { ok: true, data: { spreadsheetUrl: spreadsheetLink(operation.metadata) ?? undefined } };
+  }
+  if (!execute) return { ok: false, error: failure };
+
+  try {
+    const metadata = await execute(admin, operation);
+    await updateBackupOperation(admin, operation, { status: "succeeded", metadata, completed_at: new Date().toISOString() });
+    revalidatePath("/admin");
+    return { ok: true, data: metadata };
+  } catch {
+    try {
+      await updateBackupOperation(admin, operation, { status: "failed", completed_at: new Date().toISOString() });
+    } catch {
+      return { ok: false, error: `${failure} Status operasi tidak dapat diperbarui.` };
+    }
+    revalidatePath("/admin");
+    return { ok: false, error: failure };
+  }
+}
+
 export async function runManualBackupAction(
   idempotencyKey: string,
 ): Promise<ActionResult<{ spreadsheetUrl?: string }>> {
-  const gate = await requireAdmin();
-  if ("error" in gate) return { ok: false, error: gate.error };
+  const result = await runAuditedOperation(idempotencyKey, "backup", "all", async (admin, operation) => {
+    const [{ tabs, fileIds }, proofs] = await Promise.all([readBackupData(admin), readProofPaths(admin)]);
+    const date = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Jakarta" }).format(new Date(operation.created_at));
+    const archive = await archiveBinaryFilesInDrive({
+      backupId: operation.id,
+      date,
+      fileIds,
+      proofs,
+      loadProof: (bucket, path) => downloadBackupProof(admin, bucket, path),
+    });
+    const sheet = await exportBackupToSheets({
+      backupId: operation.id,
+      title: `Workshop-KMTETI-Backup-${date}`,
+      tabs,
+    });
+    return { ...sheet, ...archive };
+  });
 
-  const admin = createSupabaseAdminClient();
-  const { data: existingLog } = await admin
-    .from("admin_logs")
-    .select("id, metadata")
-    .eq("idempotency_key", idempotencyKey)
-    .maybeSingle();
+  return result.ok ? { ok: true, data: { spreadsheetUrl: result.data?.spreadsheetUrl } } : result;
+}
 
-  if (existingLog) {
-    return { ok: true, data: {} };
-  }
+async function deleteProofObjects(admin: AdminClient, operation: BackupOperation) {
+  const proofs = operation.metadata.proofs ?? await readProofPaths(admin);
+  if (!operation.metadata.proofs) await updateBackupOperation(admin, operation, { metadata: { proofs } });
 
-  const { data: registrations } = await admin
-    .from("registrations")
-    .select("id, program_title, payment_status, created_at, profiles(full_name, email)");
-
-  const rows: string[][] = [
-    ["Registration ID", "Nama", "Email", "Program", "Status Pembayaran", "Tanggal Daftar"],
-  ];
-  if (Array.isArray(registrations)) {
-    for (const row of registrations) {
-      const profileRaw = Array.isArray(row.profiles) ? row.profiles[0] : row.profiles;
-      const profile = (profileRaw ?? {}) as { full_name?: string; email?: string };
-      rows.push([
-        String(row.id ?? ""),
-        String(profile.full_name ?? ""),
-        String(profile.email ?? ""),
-        String(row.program_title ?? ""),
-        String(row.payment_status ?? ""),
-        String(row.created_at ?? ""),
-      ]);
+  for (const bucket of ["commitment_proofs", "refund_proofs"] as const) {
+    const paths = proofs[bucket];
+    for (let offset = 0; offset < paths.length; offset += 500) {
+      const { error } = await admin.storage.from(bucket).remove(paths.slice(offset, offset + 500));
+      if (error) throw new Error(error.message);
     }
   }
-
-  const { data: materials } = await admin.from("materials").select("drive_file_id");
-  const fileIds = Array.isArray(materials)
-    ? materials.map((m) => String(m.drive_file_id ?? "")).filter(Boolean)
-    : [];
-
-  const sheet = await exportBackupToSheets({
-    title: `Workshop-KMTETI-Backup-${new Date().toISOString().slice(0, 10)}`,
-    rows,
-  });
-
-  const archive = await archiveBinaryFilesInDrive({
-    backupFolderName: `Backup-${new Date().toISOString().slice(0, 10)}`,
-    fileIds,
-  });
-
-  const { error } = await admin.from("admin_logs").insert({
-    idempotency_key: idempotencyKey,
-    action_type: "backup",
-    target: "all",
-    actor_id: gate.userId,
-    metadata: {
-      spreadsheetId: sheet.spreadsheetId,
-      spreadsheetUrl: sheet.spreadsheetUrl,
-      movedCount: archive.movedCount,
-    },
-  });
-
-  if (error) {
-    return { ok: false, error: error.message };
-  }
-
-  return { ok: true, data: { spreadsheetUrl: sheet.spreadsheetUrl } };
+  return {};
 }
 
 export async function deleteDataByTypeAction(
-  target: DeletableTable,
+  target: BackupDeleteTarget,
   idempotencyKey: string,
 ): Promise<ActionResult> {
-  const gate = await requireAdmin();
-  if ("error" in gate) return { ok: false, error: gate.error };
+  if (!isBackupDeleteTarget(target)) return { ok: false, error: "Jenis data tidak valid." };
 
-  const admin = createSupabaseAdminClient();
-  const { data: existingLog } = await admin
-    .from("admin_logs")
-    .select("id")
-    .eq("idempotency_key", idempotencyKey)
-    .maybeSingle();
-
-  if (existingLog) {
-    return { ok: true };
-  }
-
-  const { error: deleteError } = await admin
-    .from(target)
-    .delete()
-    .neq("id", "00000000-0000-0000-0000-000000000000");
-
-  if (deleteError) {
-    return { ok: false, error: deleteError.message };
-  }
-
-  const { error: logError } = await admin.from("admin_logs").insert({
-    idempotency_key: idempotencyKey,
-    action_type: "delete",
-    target,
-    actor_id: gate.userId,
-  });
-
-  if (logError) {
-    return { ok: false, error: logError.message };
-  }
-
-  return { ok: true };
+  const result = await runAuditedOperation(
+    idempotencyKey, "delete", target, target === "payment_proofs" ? deleteProofObjects : undefined,
+  );
+  return result.ok ? { ok: true } : result;
 }
 
 export async function recordGradeAction(
