@@ -3,9 +3,11 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import RegisterForm from "@/components/RegisterForm";
 
 const pushMock = vi.fn();
+let currentSearchParams = "";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: pushMock }),
+  useSearchParams: () => new URLSearchParams(currentSearchParams),
 }));
 
 const SAMPLE_COURSES = [
@@ -20,6 +22,17 @@ const SAMPLE_COURSES = [
 describe("RegisterForm Component", () => {
   beforeEach(() => {
     pushMock.mockReset();
+    currentSearchParams = "";
+  });
+
+  it("reads query parameter q as the initial search value and filters courses", () => {
+    currentSearchParams = "q=STM32";
+    render(<RegisterForm initialCourses={SAMPLE_COURSES} />);
+
+    const searchInput = screen.getByRole("searchbox", { name: /Cari program/i });
+    expect(searchInput).toHaveValue("STM32");
+    expect(screen.getByText("Pelatihan Genap - STM32")).toBeInTheDocument();
+    expect(screen.queryByText("Bootcamp - Artificial Intelligence")).not.toBeInTheDocument();
   });
 
   it("renders the registration form correctly", () => {

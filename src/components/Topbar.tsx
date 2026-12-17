@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import { Menu } from "lucide-react";
 import LogoUpright from "./LogoUpright";
 
@@ -11,28 +12,28 @@ const imgBell2 = "/bell-icon.svg";
 const imgUnion = "/profile-icon.svg";
 
 type TopbarProps = {
-  notificationCount: number;
+  notificationCount?: number;
   onMenuClick?: () => void;
   onSearch?: (query: string) => void;
   variant?: "search" | "workshop";
 };
 
 export default function Topbar({
-  notificationCount,
   onMenuClick,
   onSearch,
   variant = "search",
 }: TopbarProps) {
+  const router = useRouter();
   const [searchQuery, setSearchQuery] = useState("");
 
-  // Fungsi untuk eksekusi pencarian
   const handleSearch = () => {
-    if (!searchQuery.trim()) return;
-    
-    console.log("Mencari:", searchQuery);
+    const trimmed = searchQuery.trim();
+    if (!trimmed) return;
+
     if (onSearch) {
-      onSearch(searchQuery);
+      onSearch(trimmed);
     }
+    router.push(`/course/register?q=${encodeURIComponent(trimmed)}`);
   };
 
   return (
@@ -101,16 +102,16 @@ export default function Topbar({
       )}
 
       <div className="topbar-actions">
-        <button
-          type="button"
+        <Link
+          href="/pengumuman"
           className="icon-btn"
-          aria-label={`${notificationCount} notifikasi belum dibaca`}
+          aria-label="Pengumuman"
         >
           <Image src={imgBell2} alt="" aria-hidden="true" className="topbar-btn-icon" width={24} height={24} />
-        </button>
-        <button type="button" className="icon-btn" aria-label="Profil saya">
+        </Link>
+        <Link href="/profile" className="icon-btn" aria-label="Profil saya">
           <Image src={imgUnion} alt="" aria-hidden="true" className="topbar-btn-icon" width={24} height={24} />
-        </button>
+        </Link>
       </div>
     </header>
   );
