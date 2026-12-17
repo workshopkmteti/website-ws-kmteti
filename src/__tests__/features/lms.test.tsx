@@ -1,4 +1,4 @@
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import {
   isCertificateEligible,
@@ -97,27 +97,58 @@ describe("CertificateView", () => {
     submitFinalProjectMock.mockResolvedValue({ ok: true });
   });
 
-  it("validates final project URL, calls submitFinalProjectAction, and unlocks certificate download when eligible", async () => {
-    render(<CertificateView />);
+  const trainings = [
+    { registrationId: "reg-1", programTitle: "Pelatihan Genap - MatLab", submittedUrl: null, absences: 2 },
+    {
+      registrationId: "reg-2",
+      programTitle: "Pelatihan Genap - Proteus",
+      submittedUrl: "https://github.com/kmteti/proteus",
+      absences: 3,
+    },
+  ];
 
-    const downloadBtn = screen.getByRole("button", { name: /Unduh Sertifikat/i });
-    expect(downloadBtn).toBeDisabled();
+  it("shows an empty state when no approved training exists", () => {
+    render(<CertificateView registrations={[]} />);
 
-    const urlInput = screen.getByLabelText(/Link Final Project/i);
+    expect(screen.getByText(/Belum ada pelatihan yang disetujui/i)).toBeInTheDocument();
+    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+  });
+
+  it("unlocks only the eligible training after a successful submission", async () => {
+    render(<CertificateView registrations={trainings} />);
+
+    const eligibleTraining = within(screen.getByRole("group", { name: trainings[0].programTitle }));
+    const otherTraining = within(screen.getByRole("group", { name: trainings[1].programTitle }));
+    expect(eligibleTraining.queryByRole("link", { name: /Unduh Sertifikat/i })).not.toBeInTheDocument();
+    expect(otherTraining.getByText("3/6 (maks 2)")).toBeInTheDocument();
+
+    const urlInput = eligibleTraining.getByLabelText(/Link Final Project/i);
     fireEvent.change(urlInput, { target: { value: "https://invalid-site.com/file" } });
-    fireEvent.click(screen.getByRole("button", { name: /Kumpulkan Final Project/i }));
-    expect(screen.getByRole("alert")).toHaveTextContent(/Google Drive, YouTube, atau GitHub/i);
+    fireEvent.click(eligibleTraining.getByRole("button", { name: /Kumpulkan Final Project/i }));
+    expect(eligibleTraining.getByRole("alert")).toHaveTextContent(/Google Drive, YouTube, atau GitHub/i);
     expect(submitFinalProjectMock).not.toHaveBeenCalled();
 
     fireEvent.change(urlInput, { target: { value: "https://github.com/kmteti/final-project" } });
-    fireEvent.click(screen.getByRole("button", { name: /Kumpulkan Final Project/i }));
+    fireEvent.click(eligibleTraining.getByRole("button", { name: /Kumpulkan Final Project/i }));
 
-    await waitFor(() => {
-      expect(submitFinalProjectMock).toHaveBeenCalledWith(
-        "reg-default",
-        "https://github.com/kmteti/final-project",
-      );
-      expect(screen.getByRole("button", { name: /Unduh Sertifikat/i })).toBeEnabled();
-    });
+    expect(await eligibleTraining.findByRole("link", { name: /Unduh Sertifikat/i })).toHaveAttribute(
+      "href",
+      "/api/certificate?registrationId=reg-1",
+    );
+    expect(submitFinalProjectMock).toHaveBeenCalledWith("reg-1", "https://github.com/kmteti/final-project");
+    expect(otherTraining.queryByRole("link", { name: /Unduh Sertifikat/i })).not.toBeInTheDocument();
+    expect(otherTraining.getByLabelText(/Link Final Project/i)).toHaveValue(trainings[1].submittedUrl);
+  });
+
+  it("edits the saved link for the selected training", async () => {
+    render(<CertificateView registrations={trainings} />);
+
+    const training = within(screen.getByRole("group", { name: trainings[1].programTitle }));
+    const projectUrl = "https://youtu.be/new-link";
+    fireEvent.change(training.getByLabelText(/Link Final Project/i), { target: { value: projectUrl } });
+    fireEvent.click(training.getByRole("button", { name: /Simpan Perubahan/i }));
+
+    await waitFor(() => expect(training.getByText(`✓ ${projectUrl}`)).toBeInTheDocument());
+    expect(submitFinalProjectMock).toHaveBeenCalledWith("reg-2", projectUrl);
   });
 });

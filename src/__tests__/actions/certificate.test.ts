@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getCertificateEligibilityAction, submitFinalProjectAction } from "@/actions/lms";
 import { GET as downloadCertificate } from "@/app/api/certificate/route";
 import { programLabel } from "@/features/programs/label";
+import { getCertificateDataForUser } from "@/lib/queries/lms";
 import { createSupabaseQueryMock } from "../helpers/supabaseQueryMock";
 
 const mockGetUser = vi.fn();
@@ -36,6 +37,46 @@ beforeEach(() => {
   mockGetUser.mockResolvedValue({
     data: { user: { id: "user-1", email: "alya@ugm.ac.id" } },
     error: null,
+  });
+});
+
+describe("certificate data", () => {
+  it("lists every approved registration with its own project and absences", async () => {
+    const otherProgram = programLabel({ tag: "Pelatihan Genap", title: "Proteus" });
+    supabase.setTable("registrations", [
+      registration,
+      {
+        id: "07a196ac-007d-4361-8358-d4ad1e38691c",
+        program_title: otherProgram,
+        final_projects: [],
+        attendance_records: [{ present: false }],
+      },
+    ]);
+
+    expect(await getCertificateDataForUser()).toEqual([
+      { registrationId: registration.id, programTitle, submittedUrl: projectUrl, absences: 2 },
+      {
+        registrationId: "07a196ac-007d-4361-8358-d4ad1e38691c",
+        programTitle: otherProgram,
+        submittedUrl: null,
+        absences: 6,
+      },
+    ]);
+    expect(supabase.callsFor("registrations", "eq").map(({ args }) => args)).toEqual([
+      ["user_id", "user-1"],
+      ["payment_status", "approved"],
+    ]);
+  });
+
+  it("returns an empty list when there are no approved registrations", async () => {
+    expect(await getCertificateDataForUser()).toEqual([]);
+  });
+
+  it("returns an empty list without a session", async () => {
+    mockGetUser.mockResolvedValue({ data: { user: null }, error: null });
+
+    expect(await getCertificateDataForUser()).toEqual([]);
+    expect(supabase.callsFor("registrations", "select")).toEqual([]);
   });
 });
 

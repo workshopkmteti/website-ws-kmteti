@@ -162,55 +162,18 @@ function approvedCertificateRegistrations(
     .eq("payment_status", "approved");
 }
 
-export async function getCertificateDataForUser(): Promise<{
-  registrationId: string;
-  programTitle: string;
-  submittedUrl: string | null;
-  absences: number;
-}> {
-  try {
-    const supabase = await createSupabaseServerClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (!user) {
-      return { registrationId: "reg-default", programTitle: "Workshop KMTETI", submittedUrl: null, absences: 0 };
-    }
+export async function getCertificateDataForUser(): Promise<CertificateRegistration[]> {
+  const supabase = await createSupabaseServerClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return [];
 
-    const { data: reg } = await supabase
-      .from("registrations")
-      .select("id, program_title")
-      .eq("user_id", user.id)
-      .order("created_at", { ascending: false })
-      .limit(1)
-      .maybeSingle();
+  const { data, error } = await approvedCertificateRegistrations(supabase, user.id)
+    .order("created_at", { ascending: false });
+  if (error) throw new Error("Gagal memuat pendaftaran pelatihan.", { cause: error });
 
-    if (!reg) {
-      return { registrationId: "reg-default", programTitle: "Workshop KMTETI", submittedUrl: null, absences: 0 };
-    }
-
-    const { data: project } = await supabase
-      .from("final_projects")
-      .select("project_url")
-      .eq("registration_id", reg.id)
-      .maybeSingle();
-
-    const { data: attendance } = await supabase
-      .from("attendance_records")
-      .select("present")
-      .eq("registration_id", reg.id);
-
-    const absences = countAbsences(attendance);
-
-    return {
-      registrationId: String(reg.id),
-      programTitle: String(reg.program_title),
-      submittedUrl: project?.project_url ? String(project.project_url) : null,
-      absences,
-    };
-  } catch {
-    return { registrationId: "reg-default", programTitle: "Workshop KMTETI", submittedUrl: null, absences: 0 };
-  }
+  return (data ?? []).map(toCertificateRegistration);
 }
 
 export async function getCertificateDataForRegistration(
