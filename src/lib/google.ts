@@ -1,5 +1,6 @@
+import { createHash } from "node:crypto";
 import { Readable } from "node:stream";
-import { google } from "googleapis";
+import { google, type drive_v3, type sheets_v4 } from "googleapis";
 
 function getGoogleAuth() {
   const clientId = process.env.GOOGLE_CLIENT_ID;
@@ -58,64 +59,129 @@ export async function uploadMaterialToDrive(params: {
   };
 }
 
-export async function exportBackupToSheets(params: {
-  title: string;
-  rows: string[][];
-}): Promise<{ spreadsheetId: string; spreadsheetUrl: string }> {
-  const auth = getGoogleAuth();
-  const sheets = google.sheets({ version: "v4", auth });
+const DRIVE_ROOT_FOLDER = "root";
+const FOLDER_MIME_TYPE = "application/vnd.google-apps.folder";
+const SPREADSHEET_MIME_TYPE = "application/vnd.google-apps.spreadsheet";
 
-  const created = await sheets.spreadsheets.create({
-    requestBody: {
-      properties: { title: params.title },
-    },
-  });
-
-  const spreadsheetId = created.data.spreadsheetId ?? "";
-  if (spreadsheetId && params.rows.length > 0) {
-    await sheets.spreadsheets.values.update({
-      spreadsheetId,
-      range: "Sheet1!A1",
-      valueInputOption: "RAW",
-      requestBody: { values: params.rows },
+async function ensureBackupFile(
+  drive: drive_v3.Drive,
+  parentId: string,
+  identity: string,
+  file: drive_v3.Schema$File,
+  loadMedia?: () => Promise<{ mimeType: string; buffer: Buffer }>,
+): Promise<string> {
+  const backupKey = createHash("sha256").update(identity).digest("hex");
+  let pageToken: string | undefined;
+  do {
+    const { data } = await drive.files.list({
+      q: `trashed = false and '${parentId}' in parents and appProperties has { key='backupKey' and value='${backupKey}' }`,
+      fields: "nextPageToken, files(id)",
+      includeItemsFromAllDrives: true,
+      supportsAllDrives: true,
+      pageToken,
     });
-  }
+    const fileId = data.files?.[0]?.id;
+    if (fileId) return fileId;
+    pageToken = data.nextPageToken ?? undefined;
+  } while (pageToken);
 
-  return {
-    spreadsheetId,
-    spreadsheetUrl: created.data.spreadsheetUrl ?? "",
-  };
+  const media = await loadMedia?.();
+  const { data } = await drive.files.create({
+    fields: "id",
+    requestBody: { ...file, parents: [parentId], appProperties: { backupKey } },
+    media: media && { mimeType: media.mimeType, body: Readable.from(media.buffer) },
+    supportsAllDrives: true,
+  });
+  if (!data.id) throw new Error("Google Drive tidak mengembalikan ID file backup.");
+  return data.id;
 }
 
-export async function archiveBinaryFilesInDrive(params: {
-  backupFolderName: string;
-  fileIds: string[];
-}): Promise<{ movedCount: number }> {
+export async function exportBackupToSheets(params: {
+  title: string;
+  backupId: string;
+  tabs: Record<string, string[][]>;
+}): Promise<{ spreadsheetId: string; spreadsheetUrl: string }> {
   const auth = getGoogleAuth();
   const drive = google.drive({ version: "v3", auth });
-  const rootId = process.env.GOOGLE_DRIVE_ROOT_FOLDER_ID;
-
-  const folder = await drive.files.create({
-    requestBody: {
-      name: params.backupFolderName,
-      mimeType: "application/vnd.google-apps.folder",
-      parents: rootId ? [rootId] : undefined,
-    },
-    fields: "id",
+  const sheets = google.sheets({ version: "v4", auth });
+  const root = process.env.GOOGLE_DRIVE_ROOT_FOLDER_ID ?? DRIVE_ROOT_FOLDER;
+  const spreadsheetId = await ensureBackupFile(drive, root, `spreadsheet:${params.backupId}`, {
+    name: params.title,
+    mimeType: SPREADSHEET_MIME_TYPE,
   });
+  const { data } = await sheets.spreadsheets.get({
+    spreadsheetId,
+    fields: "sheets.properties(sheetId,title)",
+  });
+  const existingTabs = new Map(data.sheets?.flatMap(({ properties }) =>
+    properties?.title && properties.sheetId != null ? [[properties.title, properties.sheetId]] : [],
+  ));
+  let nextSheetId = Math.max(0, ...existingTabs.values()) + 1;
+  const requests: sheets_v4.Schema$Request[] = [];
+  for (const [title, values] of Object.entries(params.tabs)) {
+    const existingId = existingTabs.get(title);
+    const sheetId = existingId ?? nextSheetId++;
+    const gridProperties = { rowCount: values.length, columnCount: values[0].length };
+    if (existingId === undefined) {
+      requests.push({ addSheet: { properties: { sheetId, title, gridProperties } } });
+    } else {
+      requests.push({ updateSheetProperties: { properties: { sheetId, gridProperties }, fields: "gridProperties(rowCount,columnCount)" } });
+    }
+    requests.push({
+      updateCells: {
+        range: { sheetId },
+        fields: "userEnteredValue",
+        rows: values.map((row) => ({ values: row.map((stringValue) => ({ userEnteredValue: { stringValue } })) })),
+      },
+    });
+  }
+  for (const [title, sheetId] of existingTabs) {
+    if (!(title in params.tabs)) requests.push({ deleteSheet: { sheetId } });
+  }
+  await sheets.spreadsheets.batchUpdate({ spreadsheetId, requestBody: { requests } });
 
-  const targetFolderId = folder.data.id;
-  if (!targetFolderId) return { movedCount: 0 };
+  return { spreadsheetId, spreadsheetUrl: `https://docs.google.com/spreadsheets/d/${spreadsheetId}` };
+}
 
-  let movedCount = 0;
-  for (const fileId of params.fileIds) {
+export async function archiveBinaryFilesInDrive<Bucket extends string>(params: {
+  backupId: string;
+  date: string;
+  fileIds: string[];
+  proofs: Record<Bucket, string[]>;
+  loadProof: (bucket: Bucket, path: string) => Promise<{ mimeType: string; buffer: Buffer }>;
+}): Promise<{ movedCount: number; uploadedCount: number }> {
+  const drive = google.drive({ version: "v3", auth: getGoogleAuth() });
+  const ensureFolder = (parent: string, name: string) =>
+    ensureBackupFile(drive, parent, `folder:${name}`, { name, mimeType: FOLDER_MIME_TYPE });
+
+  const root = process.env.GOOGLE_DRIVE_ROOT_FOLDER_ID ?? DRIVE_ROOT_FOLDER;
+  const backups = await ensureFolder(root, "Backups");
+  const dateFolder = await ensureFolder(backups, params.date);
+  const backupFolder = await ensureFolder(dateFolder, params.backupId);
+  const materialFolder = await ensureFolder(backupFolder, "materials");
+  const materialFileIds = new Set(params.fileIds);
+  for (const fileId of materialFileIds) {
+    const { data } = await drive.files.get({ fileId, fields: "parents", supportsAllDrives: true });
+    if (data.parents?.includes(materialFolder)) continue;
     await drive.files.update({
       fileId,
-      addParents: targetFolderId,
+      addParents: materialFolder,
+      removeParents: data.parents?.join(",") || undefined,
+      supportsAllDrives: true,
       fields: "id",
     });
-    movedCount += 1;
   }
 
-  return { movedCount };
+  let uploadedCount = 0;
+  for (const bucket in params.proofs) {
+    const folder = await ensureFolder(backupFolder, bucket);
+    for (const path of params.proofs[bucket]) {
+      await ensureBackupFile(drive, folder, `proof:${path}`, {
+        name: path.split("/").at(-1),
+        description: path,
+      }, () => params.loadProof(bucket, path));
+      uploadedCount++;
+    }
+  }
+  return { movedCount: materialFileIds.size, uploadedCount };
 }
