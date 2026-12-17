@@ -12,7 +12,7 @@ export default async function AnnouncementsPage() {
   ]);
 
   return (
-    <DashboardShell activeHref="/dashboard" userName={user.name} userRole={user.role}>
+    <DashboardShell activeHref="/pengumuman" userName={user.name} userRole={user.role}>
       <AnnouncementList items={announcements} showAllHref="/pengumuman" title="Semua Pengumuman" />
     </DashboardShell>
   );

@@ -9,7 +9,7 @@ export default async function SchedulePage() {
   const [user, schedule] = await Promise.all([getCurrentUserSummary(), getUpcomingSchedule()]);
 
   return (
-    <DashboardShell activeHref="/dashboard" userName={user.name} userRole={user.role}>
+    <DashboardShell activeHref="/jadwal" userName={user.name} userRole={user.role}>
       <ScheduleList entries={schedule} showAllHref="/jadwal" title="Jadwal Pelatihan" />
     </DashboardShell>
   );

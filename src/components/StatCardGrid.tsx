@@ -1,24 +1,25 @@
 import type { StatCard } from "@/types/dashboard";
-import Image from 'next/image';
+import Image from "next/image";
+import { lmsSurface } from "./lmsStyles";
 type StatCardGridProps = {
   cards: StatCard[];
 };
 
 export default function StatCardGrid({ cards }: StatCardGridProps) {
   return (
-    <div className="stat-grid" role="list" aria-label="Statistik pelatihan">
+    <ul className="grid grid-cols-2 gap-2 @lg:gap-4 @4xl:grid-cols-4 @4xl:gap-5" role="list" aria-label="Statistik pelatihan">
       {cards.map(({ iconSrc, label, value, sub }) => (
-        <article key={label} className="stat-card" role="listitem">
-          <div className="stat-icon-box" aria-hidden="true">
-            <Image src={iconSrc} alt="" className="stat-icon-img" width={24} height={24} />
+        <li key={label} className={`${lmsSurface} flex min-w-0 flex-col gap-2 rounded-[14px] p-2.5 @lg:min-h-28 @lg:flex-row @lg:items-center @lg:gap-3 @lg:px-3 @4xl:gap-4`}>
+          <div className="grid size-10 shrink-0 place-items-center rounded-[5px] bg-[#5e3786] @lg:size-16 @6xl:size-19" aria-hidden="true">
+            <Image src={iconSrc} alt="" className="size-7 object-contain @lg:size-12 @6xl:size-14" width={56} height={56} />
           </div>
-          <div className="stat-body">
-            <span className="stat-label">{label}</span>
-            <strong className="stat-value">{value}</strong>
-            <span className="stat-sub">{sub}</span>
+          <div className="min-w-0 text-[#c1b2d0]">
+            <span className="block text-xs leading-tight font-medium @lg:text-sm @6xl:text-base">{label}</span>
+            <strong className="block wrap-break-word text-2xl leading-tight tabular-nums @lg:text-3xl @6xl:text-[2.1rem]">{value}</strong>
+            <span className="block text-xs leading-tight font-bold text-[#a38cba] @lg:text-sm @6xl:text-base">{sub}</span>
           </div>
-        </article>
+        </li>
       ))}
-    </div>
+    </ul>
   );
 }

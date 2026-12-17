@@ -34,9 +34,9 @@ export default async function DashboardPage() {
         eventHref="/course/register"
       />
       <StatCardGrid cards={data.stats} />
-      <div className="dashboard-panels">
-        <ScheduleList entries={data.schedule} showAllHref="/jadwal" title="Jadwal Selanjutnya" />
-        <AnnouncementList items={data.announcements} showAllHref="/pengumuman" title="Pengumuman" />
+      <div className="grid min-w-0 gap-3 @4xl:grid-cols-[1.12fr_1fr]">
+        <ScheduleList entries={data.schedule} showAllHref="/jadwal" title="Jadwal Selanjutnya" preview />
+        <AnnouncementList items={data.announcements} showAllHref="/pengumuman" title="Pengumuman" preview />
       </div>
     </DashboardShell>
   );
