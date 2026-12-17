@@ -7,7 +7,7 @@ import { getTeamMatchData } from "@/lib/queries/team-match";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Team Match — Workshop KMTETI",
+  title: "Team Match",
   description: "Buat atau gabung dengan tim Anda dan periksa ketersediaan tim pada program Workshop KMTETI.",
 };
 

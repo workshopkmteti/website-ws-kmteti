@@ -5,7 +5,7 @@ import LogoUpright from "@/components/LogoUpright";
 import AuthSlider from "@/components/auth/AuthSlider";
 
 export const metadata: Metadata = {
-  title: "Daftar — Workshop KMTETI",
+  title: "Daftar",
 };
 
 export default function RegisterPage() {

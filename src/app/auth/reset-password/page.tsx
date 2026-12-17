@@ -5,7 +5,7 @@ import LogoUpright from "@/components/LogoUpright";
 import ResetPasswordForm from "@/components/auth/ResetPasswordForm";
 
 export const metadata: Metadata = {
-  title: "Reset Password — Workshop KMTETI",
+  title: "Reset Password",
 };
 
 export default function ResetPasswordPage() {

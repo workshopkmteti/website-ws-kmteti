@@ -5,7 +5,7 @@ import LogoUpright from "@/components/LogoUpright";
 import ForgotPasswordForm from "@/components/auth/ForgotPasswordForm";
 
 export const metadata: Metadata = {
-  title: "Lupa Password — Workshop KMTETI",
+  title: "Lupa Password",
 };
 
 export default function ForgotPasswordPage() {
