@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { CourseLoading } from "@/components/CoursePanel";
 import DashboardShell from "@/components/DashboardShell";
 import RegisterForm from "@/components/RegisterForm";
 import { getCurrentUserSummary, getOpenProgramsData } from "@/lib/queries/lms";
@@ -20,8 +21,8 @@ export default async function CourseRegisterPage({ searchParams }: CourseRegiste
 
   return (
     <DashboardShell activeHref="/course/register" userName={user.name} userRole={user.role}>
-      <div className="relative z-10 flex w-full justify-center py-4">
-        <Suspense fallback={null}>
+      <div className="w-full pt-3 pb-5 lg:pt-20 lg:pb-32">
+        <Suspense fallback={<CourseLoading />}>
           <RegisterForm initialCourses={courses} initialQuery={initialQuery} />
         </Suspense>
       </div>

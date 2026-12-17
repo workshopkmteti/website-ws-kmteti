@@ -37,6 +37,18 @@ describe("PaymentForm Component", () => {
     expect(pushMock).not.toHaveBeenCalled();
   });
 
+  it("uses a native button to open the payment proof picker", () => {
+    render(<PaymentForm />);
+
+    const fileInput = screen.getByLabelText(/Upload bukti pembayaran/i);
+    const openPicker = vi.spyOn(fileInput, "click");
+    const uploadButton = screen.getByRole("button", { name: /Upload or drag the proof here/i });
+
+    expect(uploadButton.tagName).toBe("BUTTON");
+    fireEvent.click(uploadButton);
+    expect(openPicker).toHaveBeenCalledOnce();
+  });
+
   it("shows an empty state and blocks submit without falling back to Workshop KMTETI when no courses are selected", () => {
     currentSearchParams = "";
     render(<PaymentForm />);
