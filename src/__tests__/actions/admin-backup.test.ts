@@ -8,6 +8,7 @@ const storageFrom = vi.fn();
 const exportSheets = vi.fn();
 const archiveDrive = vi.fn();
 const revalidatePath = vi.fn();
+const programLabel = "Pelatihan Genap - MatLab";
 const adminLog = {
   id: "backup-log",
   created_at: "2026-12-17T01:00:00Z",
@@ -32,10 +33,10 @@ beforeEach(() => {
   vi.resetAllMocks();
   query.reset();
   query.setTable("profiles", [{ role: "admin" }]);
-  query.setTable("registrations", [{ id: "reg-1", profiles: { email: "student@ugm.ac.id" } }]);
+  query.setTable("registrations", [{ id: "reg-1", program_title: programLabel, proof_path: "payment.png", profiles: { email: "student@ugm.ac.id" } }]);
   query.setTable("attendance_records", [{ id: "attendance-1", is_present: false }]);
   query.setTable("final_projects", [{ id: "project-1" }]);
-  query.setTable("materials", [{ id: "material-1", drive_file_id: "file-1" }]);
+  query.setTable("materials", [{ id: "material-1", drive_file_id: "file-1", program_title: programLabel }]);
   query.setTable("email_logs", [{ id: "email-1", status: "sent" }]);
   rpc.mockResolvedValue({ data: adminLog, error: null });
   storageFrom.mockReturnValue({ list: vi.fn().mockResolvedValue({ data: [], error: null }) });
@@ -45,24 +46,29 @@ beforeEach(() => {
 
 describe("admin backup actions", () => {
   it("exports the five entities and archives material and both proof buckets before marking backup successful", async () => {
+    const list = vi.fn().mockResolvedValue({ data: [{ name: "payment.png", id: "proof-1" }], error: null });
+    storageFrom.mockReturnValueOnce({ list });
+
     const result = await runManualBackupAction("backup-key-1");
 
     expect(result).toEqual({ ok: true, data: { spreadsheetUrl: "https://docs.google.com/spreadsheets/d/sheet-1" } });
     expect(exportSheets).toHaveBeenCalledWith(expect.objectContaining({
       title: expect.stringContaining("2026-12-17"),
       tabs: {
-        registrations: [["id", "profiles"], ["reg-1", '{"email":"student@ugm.ac.id"}']],
+        registrations: [["id", "program_title", "proof_path", "profiles"], ["reg-1", programLabel, "payment.png", '{"email":"student@ugm.ac.id"}']],
         attendance_records: [["id", "is_present"], ["attendance-1", "false"]],
         final_projects: [["id"], ["project-1"]],
-        materials: [["id", "drive_file_id"], ["material-1", "file-1"]],
+        materials: [["id", "drive_file_id", "program_title"], ["material-1", "file-1", programLabel]],
         email_logs: [["id", "status"], ["email-1", "sent"]],
       },
     }));
     expect(archiveDrive).toHaveBeenCalledWith(expect.objectContaining({
       date: "2026-12-17",
-      backupId: "backup-log",
-      fileIds: ["file-1"],
-      proofs: { commitment_proofs: [], refund_proofs: [] },
+      programs: [{
+        programLabel,
+        fileIds: ["file-1"],
+        proofs: { commitment_proofs: ["payment.png"], refund_proofs: [] },
+      }],
     }));
     expect(storageFrom.mock.calls.map(([bucket]) => bucket)).toEqual(["commitment_proofs", "refund_proofs"]);
     expect(query.callsFor("admin_logs", "update")[0]?.args[0]).toMatchObject({ status: "succeeded" });

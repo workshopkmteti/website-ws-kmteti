@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { getAdminBackupLogs } from "@/lib/queries/admin-backup";
+import { getAdminBackupLogs, groupBackupFilesByProgram } from "@/lib/queries/admin-backup";
 import { createSupabaseQueryMock } from "@/__tests__/helpers/supabaseQueryMock";
 
 const query = createSupabaseQueryMock();
@@ -38,5 +38,46 @@ describe("getAdminBackupLogs", () => {
     requireAdmin.mockResolvedValue({ error: "Forbidden" });
     expect(await getAdminBackupLogs()).toBeNull();
     expect(query.callsFor("admin_logs", "select")).toHaveLength(0);
+  });
+});
+
+describe("groupBackupFilesByProgram", () => {
+  it("groups materials, commitment proofs, and refund proofs by program and preserves unlinked proofs", () => {
+    const grouped = groupBackupFilesByProgram({
+      materials: [
+        { drive_file_id: "file-1", program_title: "Pelatihan Genap - MatLab" },
+        { drive_file_id: "", program_title: "Pelatihan Genap - Proteus #2" },
+      ],
+      registrations: [
+        {
+          program_title: "Pelatihan Genap - MatLab",
+          proof_path: "user-1/commit.png",
+          refund_proof_path: "reg-1/refund.png",
+        },
+      ],
+      proofs: {
+        commitment_proofs: ["user-1/commit.png", "orphan/old.png"],
+        refund_proofs: ["reg-1/refund.png"],
+      },
+    });
+
+    expect(grouped).toEqual([
+      {
+        programLabel: "Pelatihan Genap - MatLab",
+        fileIds: ["file-1"],
+        proofs: {
+          commitment_proofs: ["user-1/commit.png"],
+          refund_proofs: ["reg-1/refund.png"],
+        },
+      },
+      {
+        programLabel: "Lainnya",
+        fileIds: [],
+        proofs: {
+          commitment_proofs: ["orphan/old.png"],
+          refund_proofs: [],
+        },
+      },
+    ]);
   });
 });

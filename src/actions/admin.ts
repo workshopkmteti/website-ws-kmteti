@@ -24,6 +24,7 @@ import { programLabel } from "@/features/programs/label";
 import { unwrapRelation } from "@/utils/relation";
 import {
   downloadBackupProof,
+  groupBackupFilesByProgram,
   readBackupData,
   readProofPaths,
   spreadsheetLink,
@@ -430,13 +431,14 @@ export async function runManualBackupAction(
   idempotencyKey: string,
 ): Promise<ActionResult<{ spreadsheetUrl?: string }>> {
   const result = await runAuditedOperation(idempotencyKey, "backup", "all", async (admin, operation) => {
-    const [{ tabs, fileIds }, proofs] = await Promise.all([readBackupData(admin), readProofPaths(admin)]);
+    const [{ tabs, materials, registrations }, proofs] = await Promise.all([
+      readBackupData(admin),
+      readProofPaths(admin),
+    ]);
     const date = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Jakarta" }).format(new Date(operation.created_at));
     const archive = await archiveBinaryFilesInDrive({
-      backupId: operation.id,
       date,
-      fileIds,
-      proofs,
+      programs: groupBackupFilesByProgram({ materials, registrations, proofs }),
       loadProof: (bucket, path) => downloadBackupProof(admin, bucket, path),
     });
     const sheet = await exportBackupToSheets({
