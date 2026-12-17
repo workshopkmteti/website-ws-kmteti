@@ -88,13 +88,13 @@ export default function MaterialsView({ initialMaterials: sourceMaterials }: Mat
                 </p>
               </div>
 
-              <div className="flex flex-wrap gap-3">
+              <div className="flex flex-col gap-3 sm:flex-row">
                 {item.meetUrl && (
                 <a
                   href={item.meetUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex h-10 flex-1 items-center justify-center gap-2 rounded-[14px] border-[1.5px] border-[#c6c6c6] bg-gradient-to-b from-[#2a4580] via-[#172b59] to-[#0c1836] px-4 font-[family-name:var(--font-montserrat)] text-xs font-semibold tracking-wide text-[#e6edf4] shadow-[0_0_14px_2px_rgba(1,29,62,0.36),inset_1px_2px_3px_rgba(0,0,0,0.25)] transition-all hover:-translate-y-0.5 hover:brightness-110 active:scale-[0.98]"
+                  className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-[14px] border-[1.5px] border-[#c6c6c6] bg-gradient-to-b from-[#2a4580] via-[#172b59] to-[#0c1836] px-4 py-2 text-center font-[family-name:var(--font-montserrat)] text-xs leading-tight font-semibold tracking-wide text-[#e6edf4] shadow-[0_0_14px_2px_rgba(1,29,62,0.36),inset_1px_2px_3px_rgba(0,0,0,0.25)] transition-all hover:-translate-y-0.5 hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white active:scale-[0.98]"
                 >
                   <Video className="size-4 shrink-0" aria-hidden="true" />
                   Gabung Google Meet
@@ -105,7 +105,7 @@ export default function MaterialsView({ initialMaterials: sourceMaterials }: Mat
                   href={item.driveUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex h-10 flex-1 items-center justify-center gap-2 rounded-[14px] border border-[#c6c6c6]/70 bg-[#12062b]/65 px-4 font-[family-name:var(--font-montserrat)] text-xs font-semibold tracking-wide text-[#e6edf4] transition-all hover:-translate-y-0.5 hover:bg-[#1e0b42] active:scale-[0.98]"
+                  className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-[14px] border border-[#c6c6c6]/70 bg-[#12062b]/65 px-4 py-2 text-center font-[family-name:var(--font-montserrat)] text-xs leading-tight font-semibold tracking-wide text-[#e6edf4] transition-all hover:-translate-y-0.5 hover:bg-[#1e0b42] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white active:scale-[0.98]"
                 >
                   <FileText className="size-4 shrink-0" aria-hidden="true" />
                   Buka Materi
